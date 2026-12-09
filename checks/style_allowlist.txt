@@ -1,0 +1,3 @@
+# Sentences that must break a style rule (checks/check_style.py). One line each: the exact plain-text sentence,
+# then " || ", then the reason. The reason may not be empty. A line that matches no sentence gives a WARN.
+# A quote in ``...'' needs no line here: quotes are exempt from the word and structure rules.

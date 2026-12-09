@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.DS_Store
+data/
+smoke/
+runs/*/model.pt
+results/cache/
+report/*.aux
+report/*.log
+report/*.out
+logs/
+build/

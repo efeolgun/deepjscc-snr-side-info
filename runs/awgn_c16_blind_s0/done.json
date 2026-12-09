@@ -1,0 +1,8 @@
+{
+  "epochs": 100,
+  "final_train_mse": 0.0019998198840767145,
+  "final_monitor_psnr_db": 28.835308074951172,
+  "model_sha": "cdbe320085804d55",
+  "git_commit": "7296cf1d98c7bac7986ac1cdf0a131b80a71aa95",
+  "finished": "2026-12-08T15:00:03"
+}

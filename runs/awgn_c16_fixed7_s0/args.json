@@ -1,0 +1,21 @@
+{
+  "channel": "awgn",
+  "c": 16,
+  "kind": "fixed",
+  "snr": 7.0,
+  "seed": 0,
+  "epochs": 100,
+  "lr": 0.001,
+  "lr_drop": 75,
+  "bs": 64,
+  "pilots": 4,
+  "clip": 1.0,
+  "out": "runs",
+  "allow_dirty": false,
+  "name": "awgn_c16_fixed7_s0",
+  "git_commit": "7296cf1d98c7bac7986ac1cdf0a131b80a71aa95",
+  "device": "mps",
+  "torch": "2.15.0",
+  "n_params": 156252,
+  "started": "2026-12-09T02:34:14"
+}

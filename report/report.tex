@@ -1,0 +1,193 @@
+% Term project report, short course version.
+% Every result number comes from numbers.tex (scripts/claims.py), every literature number from litnumbers.tex,
+% every design number from design.tex or the allowlist.
+\RequirePackage[T1]{fontenc}
+\documentclass[conference]{IEEEtran}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{microtype}
+\usepackage[hidelinks,pdftitle={SNR Side Information in Deep JSCC: Gain Versus Estimation Loss},pdfauthor={Efe Olgun}]{hyperref}
+
+\InputIfFileExists{numbers.tex}{}{}
+\InputIfFileExists{litnumbers.tex}{}{}
+\input{design}
+
+% Placeholder. It prints in red, so no placeholder can pass unnoticed.
+\newcommand{\LitTODO}[1]{\textcolor{red}{[Lit TODO: #1]}}
+\newcommand{\kind}[1]{\texttt{#1}}
+% Address of the public code release. One macro, so it can change.
+\newcommand{\RepoURL}{https://github.com/efeolgun/deepjscc-snr-side-info}
+
+\begin{document}
+
+\title{SNR Side Information in Deep JSCC: Gain Versus Estimation Loss}
+\author{\IEEEauthorblockN{Efe Olgun}\IEEEauthorblockA{Deep Learning, Bo\u{g}azi\c{c}i University, Fall 2026\\Code and results: \url{\RepoURL}}}
+\maketitle
+
+\begin{abstract}
+ADJSCC, a deep joint source-channel coding network, feeds the channel signal-to-noise ratio (SNR) to attention modules. A real receiver only estimates the SNR. I compare the gain $G$ of the SNR input with the loss $L$ from an estimated SNR. The estimate uses pilots, known symbols sent before the data. A sign is claimed only where the three seeds of a model agree in sign and the absolute mean exceeds their range. On a channel with additive white Gaussian noise (AWGN), at a bandwidth ratio $k$/$n$~=~1/12, $G$ is positive at every test SNR. It is small at SNRs of 0 to 20\,dB. In this setting, $G$ minus $L$ is positive with at least eight pilots at SNRs of 10 to 20\,dB. With up to four pilots, it is negative at low SNR. The pilots are not counted in $k$/$n$. At $k$/$n$~=~1/6, and for the average SNR on Rayleigh fading, $G$ has no claimable sign apart from one isolated SNR. Training with pilot estimates cuts the pilot loss on AWGN at almost every tested point. On AWGN, a digital JPEG2000 link loses more image quality (PSNR) than my network from every tested SNR offset and pilot count.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+A conventional wireless link compresses an image with a source code, for example JPEG2000, and protects the bits with a channel code. Below the target signal-to-noise ratio (SNR) of its code, decoding fails and the image is lost: the cliff effect. Deep joint source-channel coding (DeepJSCC)~\cite{bourtsoulatze2019deep} replaces both steps with a convolutional encoder and decoder that train jointly, end to end. ADJSCC~\cite{xu2022wireless} adds attention feature (AF) modules. They get the SNR as an input and scale the feature maps, so one model covers a range of SNRs.
+
+A real receiver only estimates the SNR and feeds it back to the encoder. So the SNR input has a value and a risk, and this report measures both on one network. The gain $G(s)$ is what the SNR input is worth at SNR $s$. The loss $L(s)$ is what an estimated SNR takes away. The SNR input is worth its risk where $G(s) > L(s)$.
+
+Xu et al.~\cite[Fig.~9]{xu2022wireless} feed ADJSCC a fixed SNR while the true SNR varies, on a channel with additive white Gaussian noise (AWGN). They report ``some performance loss in channel mismatch conditions''~\cite[Sec.~IV-B]{xu2022wireless}. Yuan et al.\ see ``a pronounced degradation'' of ADJSCC as the error of the fed-back SNR grows~\cite[Sec.~4.2]{yuan2024channel}. Ding et al.~\cite[Sec.~4.2]{ding2021snr} add a zero-mean Gaussian error to the SNR at the decoder only. Wu et al.~\cite{wu2022channel} find that a model trained with estimates of the channel state information (CSI) can ``learn to compensate for CSI estimation errors''.
+
+My project proposal~\cite{olgun2026proposal} planned DeepJSCC with the ADJSCC attention modules, and SNR inputs that are off by, for example, $\pm$\LitProposalOffsetSmall{} or $\pm$\LitProposalOffsetLarge\,dB. The project expanded this plan. A control model with the same AF modules and a fixed SNR input lets $G$ measure the SNR input alone. $L$ is measured for an SNR estimated from $N$ pilot symbols. A model trained with pilot estimates tests what such training changes. On fading, where the channel strength changes from image to image, one model gets the instantaneous SNR. Encoder-only and decoder-only errors test which side's error costs more. A JPEG2000 link with a code of finite length gets SNR offsets and pilot estimates too. Three seeds per main model and a claim rule decide every sign.
+
+\section{Methods}
+\label{sec:method}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[node distance=3mm, >={Stealth[length=1.6mm]},
+  b/.style={draw, rounded corners=1pt, minimum height=7mm, align=center, font=\scriptsize, inner sep=2pt}]
+  \node[b] (x) {$x$};
+  \node[b, right=of x] (enc) {encoder\\$f_\theta$ + AF};
+  \node[b, right=of enc] (pn) {power\\norm.};
+  \node[b, right=of pn] (ch) {channel\\$y = hz + w$};
+  \node[b, right=of ch] (dec) {decoder\\$g_\phi$ + AF};
+  \node[b, right=of dec] (xh) {$\hat x$};
+  \draw[->] (x) -- (enc); \draw[->] (enc) -- (pn); \draw[->] (pn) -- (ch);
+  \draw[->] (ch) -- (dec); \draw[->] (dec) -- (xh);
+  \node[font=\scriptsize, above=4mm of ch] (true) {true SNR $s$; $N$ pilots before the block};
+  \draw[->] (true) -- (ch);
+  \node[font=\scriptsize, below=5mm of enc, align=center] (se) {$\hat s_{\mathrm{enc}}$: true, offset,\\pilots, quantizer};
+  \node[font=\scriptsize, below=5mm of dec, align=center] (sd) {$\hat s_{\mathrm{dec}}$: true, offset,\\pilots, quantizer};
+  \draw[->, dashed] (se) -- (enc);
+  \draw[->, dashed] (sd) -- (dec);
+\end{tikzpicture}
+\caption{The link. The channel always uses the true SNR $s$. The AF modules of the encoder get $\hat s_{\mathrm{enc}}$, and those of the decoder get $\hat s_{\mathrm{dec}}$. Each uses one source listed under its box.}
+\label{fig:link}
+\end{figure}
+
+\subsection{Channel and network}
+
+An image $x$ has three colour channels of $H\times W$ pixels with values in $[0,1]$, so it has $n = 3HW$ values. The encoder $f_\theta$ maps it to $2k$ real numbers, read as $k$ complex channel symbols $\tilde z$. A normalization layer scales $\tilde z$ to the symbols $z$ and sets the average power per symbol to $P = 1$ for each image. The channel is $y = h\,z + w$, with $w \sim \mathcal{CN}(0, \sigma^2 I_k), \sigma^2 = P \cdot 10^{-s/10}$, where $s$ is the SNR in dB and $\gamma = 10^{s/10}$ is the SNR as a linear ratio. For AWGN, $h = 1$. On slow Rayleigh fading, the channel draws $h \sim \mathcal{CN}(0,1)$ once per image and keeps it for all $k$ symbols. The decoder does not get $h$, and $s$ is the average SNR. Fig.~\ref{fig:link} shows the whole link, from $x$ to the reconstruction $\hat x$. Training minimizes the mean squared error $\frac{1}{n}\lVert x - \hat x\rVert_2^2$, and quality is the peak signal-to-noise ratio (PSNR) in dB.
+
+The network follows~\cite{bourtsoulatze2019deep}. The encoder has five $5\times5$ convolutions with 16, 32, 32, 32 and $c$ filters. The first two have stride 2, and a PReLU follows each layer. The output has $c\cdot\frac{H}{4}\cdot\frac{W}{4}$ real values, so $k = cHW/32$ and $k/n = c/96$. The bandwidth ratio $k/n$ counts channel symbols per pixel value. With $c = 16$, $k/n = 1/6$ and $k = \DesignSymbolsCSixteen$ for a CIFAR-10 image, and with $c = 8$, $k/n = 1/12$ and $k = \DesignSymbolsCEight$. The decoder mirrors the encoder with transposed convolutions and ends with a sigmoid.
+
+An AF module scales each feature map by a factor. As in the official code of~\cite{xu2022wireless}, its input is the mean of each map and the SNR input $\hat s$ in dB. Two fully connected layers turn this input into the factors.
+
+\subsection{Six kinds of model}
+\label{sec:kinds}
+
+The \kind{fixed} and \kind{blind} models have no AF modules. \kind{blind} gets no result in this report, and \kind{fixed} appears only in Fig.~\ref{fig:v1}. Each \kind{fixed} model trains at one SNR of 1, 7, 13 or 19\,dB. All other kinds draw a new training SNR for each image in each batch, uniform on 0 to 20\,dB. \kind{const} has the AF modules, but its SNR input is always 10\,dB. \kind{adj} gets the true SNR. The \kind{robust} model trains with the SNR estimated from 4 pilots, the same value at the encoder and the decoder. \kind{inst} runs on Rayleigh fading only. Its AF modules get the instantaneous SNR $s + 10\log_{10}|h|^2$ in dB, not clamped.
+
+\subsection{SNR estimators}
+\label{sec:estimators}
+
+\paragraph{Pilots}
+The transmitter sends $N$ known pilot symbols $p_i$ with power $P$ before the block. On AWGN, the receiver gets $y_i = p_i + w_i$ ($h = 1$). It estimates the noise power as $\hat\sigma^2 = \frac{1}{N}\sum_{i=1}^{N} |y_i - p_i|^2$. The estimated SNR in dB is then
+\begin{equation}
+  \hat s = s - 10\log_{10}(\Gamma_N/N), \qquad \Gamma_N \sim \mathrm{Gamma}(N, 1).
+\end{equation}
+Here $\Gamma_N/N$ is the estimated noise power over the true one, and $\hat s$ is biased upward. From $N = 1$ to $N = 64$, the bias goes from \DesignPilotBiasNOne{} to \DesignPilotBiasNSixtyFour\,dB, and the standard deviation from \DesignPilotSpreadNOne{} to \DesignPilotSpreadNSixtyFour\,dB. The pilots are not counted in $k/n$: at $k/n = 1/12$, $N = 64$ pilots are \DesignPilotShareNSixtyFourCEight\,\% of $k$. One estimate covers one block.
+
+\paragraph{Offsets and a quantizer}
+A fixed offset $\epsilon$ sets the SNR input to $s + \epsilon$ while the channel uses $s$. A positive $\epsilon$ is an overestimate. The offset reaches both sides, the encoder only, or the decoder only. A quantizer of the SNR to 1\,dB steps adds an error $u \sim U(-0.5, 0.5)$\,dB per image, the same at both sides.
+
+\subsection{Gain, loss and the claim rule}\label{sec:gl}
+
+For each seed, the gain at SNR $s$ is
+\begin{equation}
+  G(s) = \mathrm{PSNR}_{\kind{adj}}(s; s, s) - \mathrm{PSNR}_{\kind{const}}(s).
+\end{equation}
+Here $\mathrm{PSNR}_{\kind{adj}}(s; \hat s_{\mathrm{enc}}, \hat s_{\mathrm{dec}})$ is the PSNR of \kind{adj} at the true SNR $s$ when its AF modules get $\hat s_{\mathrm{enc}}$ and $\hat s_{\mathrm{dec}}$. The loss with SNR source $q$ is
+\begin{equation}
+  L_q(s) = \mathrm{PSNR}_{\kind{adj}}(s; s, s) - \mathrm{PSNR}_{\kind{adj}}(s; \hat s_{\mathrm{enc}}, \hat s_{\mathrm{dec}}),
+\end{equation}
+where $q$ sets $\hat s_{\mathrm{enc}}$ and $\hat s_{\mathrm{dec}}$. The loss of \kind{robust} has the same form.
+
+The claim rule was fixed before any result. It claims a sign at one SNR only where all three seeds agree in sign and the absolute mean exceeds the seed range. The seed range is the largest minus the smallest per-seed value. A difference that meets the rule passes with its sign; otherwise it fails. With independent seeds and a true mean of zero, the rule still passes \DesignRuleFalsePass\,\% of claims (Gaussian model, \DesignRuleFalsePassTrials{} simulated trials). Errors that all seeds share, such as the common test noise, are not in this rate. A pass at one SNR whose neighbouring SNRs fail can be a chance pass, and the report calls it isolated.
+
+\subsection{Digital baselines}
+\label{sec:digital}
+
+The digital baselines use JPEG2000 (OpenJPEG through Pillow) with the colour transform on. The first baseline assumes a code at capacity, so the channel carries $k\log_2(1 + \gamma)$ bits. Every baseline gives an image the better of its best fitting encoding and the mean colour, which costs no bits. The second baseline uses the normal approximation~\cite{polyanskiy2010channel} for the best code of block length $k$. It gives the payload $\log_2 M$ in bits at block error probability $p$. A block error shows the mean colour. The target $p$ is chosen per SNR from $\{10^{-1}, 10^{-2}, 10^{-3}, 10^{-4}\}$ on the first 2,000 training images. The approximation is an estimate, not a bound. The third baseline, the digital link with a wrong SNR, sets the payload $\log_2 M$ for the unrounded estimate $\hat s$, with block length $k$. Only the choice of $p$ uses $\hat s$ rounded to whole dB and clipped to $[-5, 20]$\,dB. Its block error probability follows from the same approximation, solved for $p$ at the true SNR. All digital baselines run on AWGN only.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.78\textwidth]{../figures/v1_awgn.pdf}
+\caption{PSNR against SNR on AWGN with the true SNR (V1, V7), for \kind{adj}, the \kind{fixed} models and the two JPEG2000 baselines. Left: $k/n = 1/6$. Right: $k/n = 1/12$. The figure shows absolute levels. Every claim in this report is about a difference, so no claim rests on this figure alone.}
+\label{fig:v1}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.86\textwidth]{../figures/gain_loss.pdf}
+\caption{Gain $G$ of the SNR input (V1) and loss $L$ of \kind{adj} with $N$ pilots at both sides (V3), on AWGN. Thin lines: one seed each. Bold lines: the mean. Filled circle: the mean passes the claim rule. Open circle: it fails. Left: $k/n = 1/6$. Right: $k/n = 1/12$.}
+\label{fig:gainloss}
+\end{figure*}
+
+\section{Data}
+\label{sec:data}
+
+Training uses the 50,000 CIFAR-10 training images, and testing uses the 10,000 test images~\cite{krizhevsky2009learning}. Adam~\cite{kingma2015adam} runs with a learning rate of $10^{-3}$, divided by 10 from epoch 75, and a batch size of 64, for 100 epochs. The gradient norm is clipped at 1.0 for every model. I keep the final model.
+
+On AWGN I train \kind{blind}, \kind{const}, \kind{adj} and \kind{robust} with seeds 0, 1 and 2, and the four \kind{fixed} models with seeds 0 and 1. For fading I train \kind{blind}, \kind{const}, \kind{adj} and \kind{inst} with seeds 0, 1 and 2. Every model exists for $c = 16$ and $c = 8$.
+
+Evaluation V1 tests every model with the true SNR, at SNRs of $-5$ to 20\,dB in 1\,dB steps. V2 applies the offsets $\epsilon \in \{\pm 1, \pm 2, \pm 3, \pm 4\}$\,dB at both sides or at one side. V3 gives \kind{adj} and \kind{robust} $N \in \{1, 2, 4, 8, 16, 32, 64\}$ pilots at both sides. It also tests an SNR estimate at the decoder from the received energy, which this report leaves out, and the quantizer. V2 and V3 use SNRs of 0 to 20\,dB in 2\,dB steps. V7 and V8 run the digital baselines, V8 with the offsets of V2 and the pilots of V3. On Rayleigh fading, each test image gets 5 fading draws in V1 and 2 in V2. Seeded generators make the noise, fades and estimate errors on an image the same for any two models with the same $k$ and channel.
+
+\section{Results}
+\label{sec:results}
+
+\paragraph{PSNR levels}
+At $k/n = 1/12$, \kind{adj} minus either JPEG2000 baseline is positive at every SNR (Fig.~\ref{fig:v1}). It is positive at low SNR and negative at high SNR at $k/n = 1/6$.
+
+\paragraph{The gain}
+At $k/n = 1/12$, $G$ (Fig.~\ref{fig:gainloss}) passes the rule as positive at every SNR from $-5$ to 20\,dB. It is small: at SNRs of 0 to 20\,dB it lies between \GainAdjConstAwgnCEightFive{} and \GainAdjConstAwgnCEightZero\,dB. At an SNR of 10\,dB it is \GainAdjConstAwgnCEightTen\,dB, with seeds at \GainAdjConstAwgnCEightTenSeedZero, \GainAdjConstAwgnCEightTenSeedOne{} and \GainAdjConstAwgnCEightTenSeedTwo\,dB. $G$ fails the rule at every SNR at $k/n = 1/6$. The seeds disagree in sign at SNRs of 0 to 20\,dB. All seeds are positive at SNRs of $-5$ to $-1$\,dB. There the mean is smaller than the seed range.
+
+\paragraph{The loss with pilots}
+With $N$ pilots at both sides, $L$ of \kind{adj} passes the rule as positive at every $N$, SNR and value of $k/n$ in V3. It shrinks as $N$ grows and is largest at the lowest SNRs. At an SNR of 0\,dB and $k/n = 1/6$, it is \LossPilotAdjCSixteenNOneZero\,dB for $N = 1$ and \LossPilotAdjCSixteenNSixtyFourZero\,dB for $N = 64$. The quantizer gives an $L$ of at most \LossQuantAdjCEightTwo\,dB, and it passes as positive at every SNR.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{../figures/gain_minus_loss.pdf}
+\caption{$G - L$ of \kind{adj} with $N$ pilots at both sides, on AWGN, at the SNRs of V3. Colour: the mean over the seeds, red for $G < L$, blue for $G > L$.}
+\label{fig:gainminusloss}
+\end{figure}
+
+\paragraph{$G - L$}
+At $k/n = 1/12$, $G - L$ (Fig.~\ref{fig:gainminusloss}) is negative with one pilot at SNRs of 0 to 10\,dB. With two pilots it is negative at SNRs of 0 to 8\,dB and positive at SNRs of 14 to 20\,dB. For $N = 4$ it is negative at SNRs of 2 and 4\,dB and positive at SNRs of 12 to 20\,dB. It is positive for $N = 8$ and $N = 16$ at SNRs of 10 to 20\,dB, and at an SNR of 0\,dB as an isolated pass. For $N = 32$ it is positive at SNRs of 0, 2 and 8 to 20\,dB. With $N = 64$ it is positive at SNRs of 0 to 4 and 8 to 20\,dB. Every other point fails the rule. At an SNR of 0\,dB with one pilot, $G - L$ is \GainMinusLossCEightNOneZero\,dB. It is \GainMinusLossCEightNEightTen\,dB at an SNR of 10\,dB with $N = 8$.
+
+At $k/n = 1/6$, $G - L$ passes the rule only as negative. It does so with one pilot at SNRs of 0 to 8\,dB and with two pilots at SNRs of 0 to 4\,dB. With four pilots it passes at an SNR of 0\,dB, an isolated pass. For $N = 8$ to $N = 64$ no sign can be claimed. As $G$ itself has no claimable sign, the report cannot claim that the SNR input is worth its risk here.
+
+\paragraph{Training with pilot estimates}
+$L$ of \kind{adj} minus $L$ of \kind{robust}, both with $N$ pilots at both sides, passes as positive at almost every $N$ and SNR. It fails the rule only at $k/n = 1/6$, at an SNR of 18 or 20\,dB, for five points. With one pilot at an SNR of 0\,dB, the cut is \LossCutRobustCEightNOneZero\,dB at $k/n = 1/12$ and \LossCutRobustCSixteenNOneZero\,dB at $k/n = 1/6$. \kind{adj} minus \kind{robust} with the true SNR passes the rule only at SNRs of $-3$ to $-1$\,dB at $k/n = 1/12$, outside the training range. So the report cannot claim that \kind{robust} costs PSNR with the true SNR inside that range.
+
+\paragraph{Which side's SNR error costs more}
+$L_{\mathrm{enc}} - L_{\mathrm{dec}}$ compares an offset at the encoder only with the same offset at the decoder only. For \kind{adj} on AWGN, it passes the rule at a minority of points. Most of these passes are negative: there a decoder error costs more. \kind{robust} has few passes, and all but one are positive: there an encoder error costs more.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{../figures/offsets.pdf}
+\caption{Loss $L$ from a wrong SNR on AWGN, for the digital link (V8) and \kind{adj} (mean of the seeds). Both panels: $k/n = 1/6$. Left: an offset $\epsilon$ at both sides. Right: $N$ pilots at both sides. Every circle passes the claim rule.}
+\label{fig:offsets}
+\end{figure}
+
+\paragraph{The digital link}
+Fig.~\ref{fig:offsets} compares the loss of the digital link, $L_{\mathrm{dig}}$, with $L$ of \kind{adj}. An overestimate sets a rate that the channel cannot carry, so blocks fail. For $\epsilon = +1$\,dB at an SNR of 20\,dB and $k/n = 1/6$, $L_{\mathrm{dig}}$ is \LossDigitalOffsetCSixteenEpsPlusOneTwenty\,dB. The digital link has no seeds, so the rule uses the seed range of \kind{adj} only. $L_{\mathrm{dig}}$ minus $L$ of \kind{adj} passes the rule as positive at every tested offset, pilot count, SNR and value of $k/n$. Its smallest value, in dB, is \LossDigitalMinusAdjCEightEpsMinusOneTwenty, for $\epsilon = -1$\,dB at an SNR of 20\,dB and $k/n = 1/12$.
+
+\paragraph{Rayleigh fading}
+On slow Rayleigh fading, $G$ fails the rule at every SNR at $k/n = 1/6$. At $k/n = 1/12$ it passes only at an SNR of $-2$\,dB, with a mean of \GainAdjConstRayCEightMinusTwo\,dB. This isolated pass is of the kind that the rule can let through by chance (Section~\ref{sec:gl}). So the report cannot claim a value of the average SNR input on fading. \kind{inst} minus \kind{adj} passes as positive at every SNR at both values of $k/n$. It goes from \GainInstAdjCSixteenEight{} to \GainInstAdjCSixteenMinusFive\,dB at $k/n = 1/6$, and from \GainInstAdjCEightEighteen{} to \GainInstAdjCEightMinusFive\,dB at $k/n = 1/12$.
+
+\paragraph{Limits}
+My models train for 100 epochs, against \LitXuEpochs{} for ADJSCC~\cite[Sec.~IV]{xu2022wireless}. Longer training can change $G$ and $L$. The channel is simulated, and the pilot estimator is defined for AWGN only.
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+On AWGN at $k/n = 1/12$, $G$ is positive at every SNR and small at SNRs of 0 to 20\,dB. In this setting, $G - L$ is positive with at least eight pilots at SNRs of 10 to 20\,dB. The pilots are not counted in $k/n$. With up to four pilots, $G - L$ is negative at low SNR. At $k/n = 1/6$, and for the average SNR on fading, $G$ has no claimable sign apart from one isolated pass. On fading, the instantaneous SNR input gives a higher PSNR than the average SNR at every SNR. Training with pilot estimates cuts the pilot loss on AWGN at almost every tested point. $L_{\mathrm{enc}} - L_{\mathrm{dec}}$ on AWGN has a claimable sign at a minority of points. Where it has one, \kind{adj} mostly loses more from a decoder error, and \kind{robust} from an encoder error. On AWGN, the digital link loses more PSNR than \kind{adj} from every tested offset and pilot count.
+
+\bibliographystyle{IEEEtran-nonote}
+\bibliography{../literature/refs}
+
+\end{document}
