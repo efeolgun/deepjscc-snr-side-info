@@ -11,7 +11,8 @@ This is the build for this repository. It needs no development history. Steps, e
     figure was drawn from the current result tables. The only failures they may report are the ones that look up a
     commit of the development repository ("is not an ancestor of HEAD", "cannot compare the code of commits",
     "is not in the history of HEAD"). Those commits are not in this repository, so they are ignored.
- 4. check_numbers.py (every number of the report comes from a generated file), check_citations.py and
+ 4. check_numbers.py (every number of the report comes from a generated file), check_assertions.py (every
+    sentence that states a sign, range, count or extreme agrees with results/claims.json), check_citations.py and
     check_style.py.
  5. tectonic compiles report/report.tex (only cached files, no download) into build/report/report.pdf.
  6. The LaTeX and BibTeX logs hold no undefined reference, citation or macro. The PDF text holds no "??", no DRAFT,
@@ -76,7 +77,13 @@ def history_free(cmd, label):
     ignored = [l for l in lines if l.startswith("FAIL") and any(h in l for h in HISTORY_FAILS)]
     print("\n".join(lines[-12:]))
     print(f"   {len(ignored)} history failure(s) ignored, {len(fails)} other failure(s)")
-    return [f"{label}: {l}" for l in fails] + ([] if lines or r.returncode == 0 else [f"{label} gave no output"])
+    # A finished check ends with "PASS", or with "<n> failures" and exit code 1, n being its FAIL lines. Anything
+    # else is a crashed check (a traceback, no output, a wrong exit code) and fails the build.
+    n, closing = len(fails) + len(ignored), (lines[-1].strip() if lines else "")
+    finished = closing == ("PASS" if n == 0 else f"{n} failures") and r.returncode == (0 if n == 0 else 1)
+    crashed = [] if finished else [f"{label}: crashed or did not finish (exit code {r.returncode}, last line "
+                                   f"{closing[:80]!r})"]
+    return [f"{label}: {l}" for l in fails] + crashed
 
 
 def main():
@@ -88,6 +95,7 @@ def main():
     fails += history_free([PY, ROOT / "checks" / "check_results.py", "--final"], "check_results --final")
     fails += history_free([PY, ROOT / "checks" / "check_figures.py", "--final"], "check_figures --final")
     for cmd, label in (([PY, ROOT / "checks" / "check_numbers.py"], "check_numbers"),
+                       ([PY, ROOT / "checks" / "check_assertions.py"], "check_assertions"),
                        ([PY, ROOT / "checks" / "check_citations.py"], "check_citations"),
                        ([PY, ROOT / "checks" / "check_style.py"], "check_style")):
         if not br.run(cmd, label):

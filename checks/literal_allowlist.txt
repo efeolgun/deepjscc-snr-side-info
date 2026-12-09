@@ -7,42 +7,36 @@
 #   cover the literal. It must contain the number itself, may not hold an open wildcard (.*, .+, \w+, ...), and may
 #   not match a bare sentence such as "the gain reaches 2 dB".
 # reason: why it is a design constant. The text after "design note:" is the wording of the project design.
+#   Every line needs a source: a file:line that exists ("jscc/model.py line 56"). A line whose context matches no
+#   source text and no PDF text is reported STALE (a warning).
 # Grid SNRs right after the word SNR ("at an SNR of 10 dB") and V2 offsets right after epsilon or "offset" need no
 # line here: checks/check_numbers.py takes them from jscc/experiments.py.
-0 dB | \b0 (?:dB )?(?:to|and) 20 dB|U\(0, ?20\) dB|\[0, ?20\] dB | lowest training SNR, design note: U(0, 20) dB per image
-20 dB | \b0 (?:dB )?(?:to|and) 20 dB|U\(0, ?20\) dB|\[0, ?20\] dB|-[45] (?:dB )?to 20 dB | highest training SNR and top of every grid, design note: U(0, 20) dB per image, −5 to 20 dB
-10 dB | always 10 dB|fixed (?:at|to) 10 dB|training images at 10 dB | SNR input of const and the training monitor, design note: always 10 dB, first 2,000 training images at 10 dB
-1 dB | (?:in|to) 1 dB steps|1 ?-?dB quantizer|1, 7, 13,? (?:and |or )?19\}? dB | V1 grid step, quantizer step, fixed-model SNR, design note: in 1 dB steps, a 1 dB quantizer, s ∈ {1, 7, 13, 19} dB
-7 dB | 1, 7, 13,? (?:and |or )?19\}? dB|trained at 7 dB | training SNR of a fixed model, design note: s ∈ {1, 7, 13, 19} dB
-13 dB | 1, 7, 13,? (?:and |or )?19\}? dB|trained at 13 dB | training SNR of a fixed model, design note: s ∈ {1, 7, 13, 19} dB
-19 dB | 1, 7, 13,? (?:and |or )?19\}? dB|trained at 19 dB | training SNR of a fixed model, design note: s ∈ {1, 7, 13, 19} dB
-2 dB | in 2 dB steps|steps of 2 dB | grid step of V2, V3, V45 and V6, design note: in 2 dB steps
--5 dB | -5 (?:dB )?to 20 dB | lowest SNR of V1, design note: −5 to 20 dB
--4 dB | -4 (?:dB )?to 20 dB|-4 (?:dB )?to 4 dB|-4, (?:\\l?dots|…), 4\}? dB | lowest SNR of V45 and smallest offset of V2, design note: −4 to 20 dB, ε ∈ {−4, …, 4} dB
-4 dB | -4 (?:dB )?to 4 dB|-4, (?:\\l?dots|…), 4\}? dB | largest offset of V2, design note: ε ∈ {−4, …, 4} dB
--0.5 | U\(-0\.5, ?0\.5\) dB | bound of the 1 dB quantizer error, design note: U(−0.5, 0.5) dB
-0.5 | U\(-0\.5, ?0\.5\) dB | bound of the 1 dB quantizer error, design note: U(−0.5, 0.5) dB
-2.51 dB | \+?2\.51 dB at N ?= ?1 | bias of the pilot estimate at N = 1 (closed form), design note: +2.51 dB at N = 1
-0.57 dB | \+?0\.57 dB at N ?= ?4 | bias of the pilot estimate at N = 4 (closed form), design note: +0.57 dB at N = 4
-2.31 dB | spread (?:of )?2\.31 dB|N ?= ?4 the standard deviation is 2\.31 dB | spread of the pilot estimate at N = 4 (closed form), design note: spread 2.31 dB
-25 % | N ?= ?64 is 25 ?% of k|N ?= ?64, c ?= ?8, that is 25 ?% of k | pilot overhead of N = 64 at c = 8, design note: N = 64 is 25 % of k at c = 8
-10,000 | 10,000 (?:CIFAR-10 )?(?:test )?images | size of the CIFAR-10 test set, design note: CIFAR-10 test, 10,000 images
-50,000 | 50,000 (?:CIFAR-10 )?(?:training )?images | size of the CIFAR-10 training set, design note: CIFAR-10 training set (50,000 images)
-2,000 | 2,000 (?:CIFAR-10 )?(?:training |test )?images|from 8 to 2,000 bytes | monitor images, V6 images and the JPEG2000 payload range, design note: first 2,000 training images, 2,000 CIFAR-10 test images, from 8 to 2,000 bytes
-1,280 | 1,280 epochs | training length of the ADJSCC paper, literature/lit_claims.tsv row XuEpochs (CONFIRMED, Sec. IV, value 1280); design note: The ADJSCC paper trains for 1,280 epochs
-1.0 | gradient norm is clipped at 1\.0|gradient clip(?:ping)? (?:value |norm )?(?:of |at )?1\.0 | gradient clip of every run, design note: Gradient clip 1.0 for every run
-1.5 | \\sigma ?= ?1\.5|σ ?= ?1\.5 | SSIM window, design note: SSIM: 11 × 11 Gaussian window, σ = 1.5, per channel, valid filtering.
+0 dB | \b0 (?:dB )?(?:to|and) 20 dB|U\(0, ?20\) dB|\[0, ?20\] dB | lowest training SNR, design note: U(0, 20) dB per image; jscc/snr.py line 7 (TRAIN_SNR_DB = (0.0, 20.0)), scripts/train.py line 116
+20 dB | \b0 (?:dB )?(?:to|and) 20 dB|U\(0, ?20\) dB|\[0, ?20\] dB|-[45] (?:dB )?to 20 dB | highest training SNR and top of every grid, design note: U(0, 20) dB per image, −5 to 20 dB; jscc/snr.py line 7 (TRAIN_SNR_DB), jscc/experiments.py lines 16 to 17 (grids)
+10 dB | always 10 dB|fixed (?:at|to) 10 dB|training images at 10 dB | SNR input of const and the training monitor, design note: always 10 dB, first 2,000 training images at 10 dB; jscc/snr.py line 6 (CONST_SNR_DB = 10.0), scripts/train.py lines 28 to 29 (MONITOR_IMAGES, MONITOR_SNR_DB)
+1 dB | (?:in|to) 1 dB steps|1 ?-?dB quantizer|1, 7, 13,? (?:and |or )?19\}? dB | V1 grid step, quantizer step, fixed-model SNR, design note: in 1 dB steps, a 1 dB quantizer, s ∈ {1, 7, 13, 19} dB; jscc/experiments.py line 16 (V1 step 1), jscc/evaluation.py line 4 (quant1), jscc/experiments.py line 3 (FIXED_SNRS)
+7 dB | 1, 7, 13,? (?:and |or )?19\}? dB|trained at 7 dB | training SNR of a fixed model, design note: s ∈ {1, 7, 13, 19} dB; jscc/experiments.py line 3: FIXED_SNRS = (1, 7, 13, 19)
+13 dB | 1, 7, 13,? (?:and |or )?19\}? dB|trained at 13 dB | training SNR of a fixed model, design note: s ∈ {1, 7, 13, 19} dB; jscc/experiments.py line 3: FIXED_SNRS = (1, 7, 13, 19)
+19 dB | 1, 7, 13,? (?:and |or )?19\}? dB|trained at 19 dB | training SNR of a fixed model, design note: s ∈ {1, 7, 13, 19} dB; jscc/experiments.py line 3: FIXED_SNRS = (1, 7, 13, 19)
+2 dB | in 2 dB steps|steps of 2 dB | grid step of V2, V3, V45 and V6, design note: in 2 dB steps; jscc/experiments.py lines 16 to 17 (SUITE_SNRS)
+-5 dB | -5 (?:dB )?to 20 dB | lowest SNR of V1, design note: −5 to 20 dB; jscc/experiments.py line 16: grid(-5, 20, 1)
+-4 dB | -4 (?:dB )?to 20 dB|-4 (?:dB )?to 4 dB|-4, (?:\\l?dots|…), 4\}? dB | lowest SNR of V45 and smallest offset of V2, design note: −4 to 20 dB, ε ∈ {−4, …, 4} dB; jscc/experiments.py line 16 (V45 grid(-4, 20, 2)) and line 9 (OFFSETS)
+4 dB | -4 (?:dB )?to 4 dB|-4, (?:\\l?dots|…), 4\}? dB | largest offset of V2, design note: ε ∈ {−4, …, 4} dB; jscc/experiments.py line 9: OFFSETS
+-0.5 | U\(-0\.5, ?0\.5\) dB | bound of the 1 dB quantizer error, design note: U(−0.5, 0.5) dB; jscc/evaluation.py line 4 and line 98 (rand - 0.5)
+0.5 | U\(-0\.5, ?0\.5\) dB | bound of the 1 dB quantizer error, design note: U(−0.5, 0.5) dB; jscc/evaluation.py line 4 and line 98 (rand - 0.5)
+2.51 dB | \+?2\.51 dB at N ?= ?1 | bias of the pilot estimate at N = 1 (closed form), design note: +2.51 dB at N = 1; jscc/snr.py lines 21 to 25 (pilot_error_moments_db)
+0.57 dB | \+?0\.57 dB at N ?= ?4 | bias of the pilot estimate at N = 4 (closed form), design note: +0.57 dB at N = 4; jscc/snr.py lines 21 to 25 (pilot_error_moments_db)
+2.31 dB | spread (?:of )?2\.31 dB|N ?= ?4 the standard deviation is 2\.31 dB | spread of the pilot estimate at N = 4 (closed form), design note: spread 2.31 dB; jscc/snr.py lines 21 to 25 (pilot_error_moments_db)
+25 % | N ?= ?64 is 25 ?% of k|N ?= ?64, c ?= ?8, that is 25 ?% of k | pilot overhead of N = 64 at c = 8, design note: N = 64 is 25 % of k at c = 8; jscc/experiments.py line 8 (PILOTS) and jscc/model.py line 25 (k = C * H * W / 2, 256 at c = 8)
+10,000 | 10,000 (?:CIFAR-10 )?(?:test )?images | size of the CIFAR-10 test set, design note: CIFAR-10 test, 10,000 images; jscc/data.py line 11 (torchvision CIFAR10 test split)
+50,000 | 50,000 (?:CIFAR-10 )?(?:training )?images | size of the CIFAR-10 training set, design note: CIFAR-10 training set (50,000 images); jscc/data.py line 11 (torchvision CIFAR10 training split)
+2,000 | 2,000 (?:CIFAR-10 )?(?:training |test )?images|from 8 to 2,000 bytes | monitor images, V6 images and the JPEG2000 payload range, design note: first 2,000 training images, 2,000 CIFAR-10 test images, from 8 to 2,000 bytes; scripts/train.py line 28 (MONITOR_IMAGES = 2000), scripts/evaluate.py line 50 (cifar2000), jscc/digital.py line 8 (geomspace(8, 2000, 150))
+1,280 | 1,280 epochs | training length of the ADJSCC paper, literature/lit_claims.tsv row XuEpochs (CONFIRMED, Sec. IV, value 1280); design note: The ADJSCC paper trains for 1,280 epochs; literature/lit_claims.tsv line 11
+1.0 | gradient norm is clipped at 1\.0|gradient clip(?:ping)? (?:value |norm )?(?:of |at )?1\.0 | gradient clip of every run, design note: Gradient clip 1.0 for every run; jscc/experiments.py line 7: clip=1.0
+1.5 | \\sigma ?= ?1\.5|σ ?= ?1\.5 | SSIM window, design note: SSIM: 11 × 11 Gaussian window, σ = 1.5, per channel, valid filtering.; jscc/metrics.py line 11: _gauss(size=11, sigma=1.5)
 # --- report/report.tex design constants (builder R3): each phrase is the plain text that check_numbers reads. The source is a file and line, or a decision id.
-1 | L\[1\]> | argument count of \newcolumntype{L}[1] in the preamble: layout code, no value; report/report.tex line 12
-2026 | Fall 2026 | year in the title block (course term); dates of the course term: December 8, 2026 and December 13, 2026
-64 | so that the 64 models of this study | number of training runs, design note: Total 64 runs; jscc/experiments.py all_runs()
-1 | \(1\) A control with the same network | list label of the first item, a position in the list
-2 | \(2\) Three training seeds per model | list label of the second item, a position in the list
-3 | \(3\) A sweep over the number of pilots | list label of the third item, a position in the list
-4 | \(4\) Separate encoder-only and decoder-only offsets | list label of the fourth item, a position in the list
-5 | \(5\) An analytic decoder estimate | list label of the fifth item, a position in the list
-6 | \(6\) A digital baseline whose rate | list label of the sixth item, a position in the list
-5 | For item \(5\), Zhang et al\. | reference to the fifth list item, a position in the list
+2026 | Fall 2026 | year in the title block (course term); dates of the course term: December 8, 2026 and December 13, 2026; README.md line 93
+64 | so that the 64 models of this study | number of training runs, design note: Total 64 runs; jscc/experiments.py lines 24 to 38 (all_runs)
 0 | \[0,1\] | interval of the pixel values and of the clipped output, jscc/data.py line 1 (CIFAR-10 as float32 tensors in [0, 1]) and line 12 (division by 255); design note: the output is clamped to [0, 1] and the MSE is floored at 10⁻¹⁰
 3 | so it has n = 3HW values | n = 3HW, three colour channels of H x W pixels (jscc/data.py line 12 and line 26: RGB images)
 2 | maps it to 2k real numbers | 2k reals for k complex symbols, jscc/model.py line 25: k = C * H * W / 2
@@ -69,9 +63,9 @@
 4 | \b4 pilots\b | training pilots of robust, jscc/experiments.py line 7: pilots=4; design note: SNR estimated from 4 pilots
 10 | s \+ 10 _10\|h\|\^2 | instantaneous SNR of inst, design note: |h|² · SNR in dB, not clamped (10 log10 |h|^2 in dB); jscc/snr.py line 29
 2 | because \|h\|\^2 is exponentially distributed | |h|^2 is the squared fading gain, jscc/model.py line 50
-1 | \(h = 1\)\. It estimates the noise power as σ\^2 = 1 N _i=1\^N \|y_i - p_i\|\^2 | pilot noise estimate, design note: σ̂² = (1/N) Σ |y_i − x_i|²
-1 | Then N σ\^2/σ\^2 Gamma\(N, 1\), with shape N and scale 1 | design note: Then N σ̂²/σ² ~ Gamma(N, 1); jscc/snr.py
-10 | s - 10 _10\( _N/N\), _N Gamma\(N, 1\) | pilot SNR estimate, jscc/snr.py (pilot_error_db, 10 log10 of the Gamma draw over N)
+1 | \(h = 1\)\. It estimates the noise power as σ\^2 = 1 N _i=1\^N \|y_i - p_i\|\^2 | pilot noise estimate, design note: σ̂² = (1/N) Σ |y_i − x_i|²; jscc/snr.py line 14
+1 | Then N σ\^2/σ\^2 Gamma\(N, 1\), with shape N and scale 1 | design note: Then N σ̂²/σ² ~ Gamma(N, 1); jscc/snr.py; jscc/snr.py line 14
+10 | s - 10 _10\( _N/N\), _N Gamma\(N, 1\) | pilot SNR estimate, jscc/snr.py line 11 (pilot_error_db, 10 log10 of the Gamma draw over N)
 10 | mean \(10/ 10\)\( N - \(N\)\) and the standard deviation \(10/ 10\) '\(N\) | closed-form moments a = 10 / ln 10, jscc/snr.py lines 22 to 25
 1 | N = 1\b | smallest pilot count, jscc/experiments.py line 8: PILOTS = (1, 2, 4, 8, 16, 32, 64)
 64 | N = 64\b | largest pilot count, jscc/experiments.py line 8
@@ -82,60 +76,61 @@
 4 | N = 4\b | pilot count of robust and of the 2.31 dB spread, jscc/experiments.py line 8 and line 7 (pilots=4)
 1 | N = 1, 2, 4, 8, 16, 32, 64 | pilot counts, jscc/experiments.py line 8: PILOTS
 1 | N ∈ \{1, 2, 4, 8, 16, 32, 64\} | pilot counts, jscc/experiments.py line 8: PILOTS
-2 | \^2 = kP\. On AWGN | norm of the transmitted block, design note: Power normalization fixes ‖x‖² = kP
+2 | \^2 = kP\. On AWGN | norm of the transmitted block, design note: Power normalization fixes ‖x‖² = kP; jscc/model.py line 26, jscc/snr.py line 33
 2 | σ\^2 = \( y \^2/k - P, 10\^-4 P \) | energy estimate with its floor, design note: σ̂² = max(‖y‖²/k − P, 10⁻⁴ P); design note: Energy estimate floor 10⁻⁴ P; jscc/snr.py line 32: floor=1e-4
-2 | relative error of σ\^2 has the standard deviation 1 \+ 2 / k | design note: √(1 + 2 SNR)/√k
+2 | relative error of σ\^2 has the standard deviation 1 \+ 2 / k | design note: √(1 + 2 SNR)/√k; jscc/snr.py lines 32 to 40 (energy_snr_db)
 2 | at which σ\^2 = 10\^-4P | the floor of the energy estimate, jscc/snr.py line 32: floor=1e-4
-150 | I encode 150 payload targets from 8 to 2,000 bytes | design note: 150 payload targets from 8 to 2,000 bytes
-2 | each with 2, 3 and 4 resolution levels | design note: Levels 2, 3, 4
-16 | the 16 bytes of tile-part header | design note: 16 bytes of tile-
-1 | k _2\(1 \+ \) bits | capacity of the AWGN channel, design note: k log₂(1 + SNR) bits
--1 | Q\^-1\(p\) \+ 12 _2 k | normal approximation, design note: ½ log₂ k; design note: (kC − √(kV) Q⁻¹(p) + ½ log₂ k)
--1 | Q\^-1 its inverse | inverse of the Gaussian tail function in the same formula
-1 | C = _2\(1 \+ \), and the channel dispersion is V = \( \+2\)/\( \+1\)\^2 \( _2 e\)\^2 | design note: V = SNR(SNR + 2)/(SNR + 1)² · (log₂ e)²
-10 | \{10\^-1, 10\^-2, 10\^-3, 10\^-4\} | outage targets, design note: p from {10⁻¹, 10⁻², 10⁻³, 10⁻⁴} chosen per SNR on 2,000 training images
--5 | clipped to \[-5, 20\] dB | design note: clipped to [−5, 20] dB
-12 | \+ 12 _2 k kV \) | ½ log₂ k term of the block error probability, design note: ½ log₂ k
+150 | I encode 150 payload targets from 8 to 2,000 bytes | design note: 150 payload targets from 8 to 2,000 bytes; jscc/digital.py line 8: geomspace(8, 2000, 150)
+2 | each with 2, 3 and 4 resolution levels | design note: Levels 2, 3, 4; jscc/digital.py line 9: LEVELS = (2, 3, 4)
+16 | the 16 bytes of tile-part header | design note: 16 bytes of tile-; jscc/digital.py line 10: TILE_OVERHEAD = 16
+1 | k _2\(1 \+ \) bits | capacity of the AWGN channel, design note: k log₂(1 + SNR) bits; jscc/digital.py line 53 (capacity_bits)
+-1 | Q\^-1\(p\) \+ 12 _2 k | normal approximation, design note: ½ log₂ k; design note: (kC − √(kV) Q⁻¹(p) + ½ log₂ k); jscc/digital.py lines 62 to 63 (fbl_bits)
+-1 | Q\^-1 its inverse | inverse of the Gaussian tail function in the same formula, jscc/digital.py line 63 (norm.isf)
+1 | C = _2\(1 \+ \), and the channel dispersion is V = \( \+2\)/\( \+1\)\^2 \( _2 e\)\^2 | design note: V = SNR(SNR + 2)/(SNR + 1)² · (log₂ e)²; jscc/digital.py line 58 (dispersion)
+10 | \{10\^-1, 10\^-2, 10\^-3, 10\^-4\} | outage targets, design note: p from {10⁻¹, 10⁻², 10⁻³, 10⁻⁴} chosen per SNR on 2,000 training images; scripts/baseline_jpeg2000.py line 26: P_SET
+-5 | clipped to \[-5, 20\] dB | design note: clipped to [−5, 20] dB; scripts/baseline_jpeg2000.py line 88: np.clip(..., -5, 20)
+12 | \+ 12 _2 k kV \) | ½ log₂ k term of the block error probability, design note: ½ log₂ k; jscc/digital.py line 69 (fbl_error)
 10 | learning rate of 10\^-3, divided by 10 from epoch 75, and a batch size of 64 | jscc/experiments.py line 7: TRAIN lr=1e-3, lr_drop=75, bs=64; design note: divided by 10 at epoch 75
 100 | for 100 epochs | jscc/experiments.py line 7: epochs=100; design note: Adam 1e-3, divided by 10 at epoch 75, 100 epochs, batch 64
 782 | that is 782 batches per epoch | 782 = ceil(50,000 / 64): jscc/data.py lines 15 to 19 (range(0, n, batch_size), no dropped batch)
 500 | a batch holds 500 images | design note: batch size 500; jscc/evaluation.py line 66: bs=500
-11 | an 11 11 Gaussian window | design note: 11 × 11 Gaussian window
+11 | an 11 11 Gaussian window | design note: 11 × 11 Gaussian window; jscc/metrics.py line 11: size=11
 32 | AlexNet feature maps of a 32 32 image | CIFAR-10 images are 32 x 32 pixels, scripts/design_numbers.py line 29 (CIFAR10_SIDE); design note: 32 × 32 image tile
 0 | with seeds 0, 1 and 2 | jscc/experiments.py line 4: SEEDS = (0, 1, 2)
 0 | the four fixed models with seeds 0 and 1 | jscc/experiments.py line 5: FIXED_SEEDS = (0, 1)
-40 | This gives 40 runs on AWGN and 24 on Rayleigh fading, 64 in all | design note: AWGN 2 × (4 × 3 + 4 × 2) = 40, Rayleigh 2 × 4 × 3 = 24. Total 64 runs
+40 | This gives 40 runs on AWGN and 24 on Rayleigh fading, 64 in all | design note: AWGN 2 × (4 × 3 + 4 × 2) = 40, Rayleigh 2 × 4 × 3 = 24. Total 64 runs; jscc/experiments.py lines 24 to 38 (all_runs)
 24 | the 24 Kodak photos | design note: Kodak (24 photos); jscc/data.py line 1
-5 | gets 5 fading draws in V1 and 2 in V2 | design note: Rayleigh draws 5 in V1, 2 in V2
-2 | so 2 draws were judged enough | design note: V2 compares a model with itself on the same draws
+5 | gets 5 fading draws in V1 and 2 in V2 | design note: Rayleigh draws 5 in V1, 2 in V2; scripts/evaluate.py line 25: RAYLEIGH_DRAWS
+5 | gives each test image 5 fading draws | Rayleigh draws of the true-SNR test (V1), design note: Rayleigh draws 5 in V1, 2 in V2; scripts/evaluate.py line 25: RAYLEIGH_DRAWS
+2 | so 2 draws were judged enough | design note: V2 compares a model with itself on the same draws; jscc/evaluation.py lines 5 to 6 (paired draws), scripts/evaluate.py line 25
 1 | ε ∈ \{± 1, ± 2, ± 3, ± 4\} dB | V2 offsets, jscc/experiments.py line 9: OFFSETS = (-4, -3, -2, -1, 1, 2, 3, 4)
 0 | also ε = 0 | V8 offsets include zero, scripts/baseline_jpeg2000.py line 91: for e in (-4, -3, -2, -1, 0, 1, 2, 3, 4)
 -5 | -5 to 20, step 1 | V1 grid, jscc/experiments.py lines 16 to 17; design note: V1 −5 to 20 dB step 1; V7 grid, design note: V7 from −5 to 20 dB in 1 dB steps
 0 | 0 to 20, step 2 | V2, V3 and V6 grid, jscc/experiments.py lines 16 to 17; design note: V2, V3, V6 0 to 20 dB step 2; V8 grid, design note: V8 from 0 to 20 dB in 2 dB steps
 -4 | -4 to 20, step 2 | V45 grid, jscc/experiments.py lines 16 to 17; design note: V45 −4 to 20 dB step 2
-32 | per 32 32 tile | power per 32 x 32 tile, design note: 32 × 32 image tile
+32 | per 32 32 tile | power per 32 x 32 tile, design note: 32 × 32 image tile; scripts/evaluate.py line 26 (KODAK_TILE = 8 latent, 32 pixels) and line 111
 0 | seed 0\b | V45 uses seed 0, jscc/experiments.py line 50; design note: all AWGN models, seed 0
-64 | G3 outcome: 64 runs, 100 epochs | design note: 64 runs, 100 epochs
-2 | \(0 to 20 dB, step 2\) | V3 grid, design note: V2, V3, V6 0 to 20 dB step 2
+64 | G3 outcome: 64 runs, 100 epochs | design note: 64 runs, 100 epochs; jscc/experiments.py line 7 (epochs=100) and lines 24 to 38 (all_runs)
+2 | \(0 to 20 dB, step 2\) | V3 grid, design note: V2, V3, V6 0 to 20 dB step 2; jscc/experiments.py line 16: grid(0, 20, 2)
 16 | Mine has 16 units at every layer | hidden size of every AF module, jscc/model.py line 70: hidden=16
 32 | 32 32 images | CIFAR-10 images are 32 x 32 pixels, scripts/design_numbers.py line 29 (CIFAR10_SIDE)
 # PDF renderings of the phrases above (check_pdf_text reads the PDF text, where math and times signs print differently)
-2 | ∥˜ z∥2 , 1 k∥z∥2 2 = P | PDF form of the power normalization line, see the source entry
+2 | ∥˜ z∥2 , 1 k∥z∥2 2 = P | PDF form of the power normalization line, jscc/model.py line 26 (k * P / energy)
 1 | 1 n ∥x-ˆ x∥2 2 | PDF form of the mean squared error, jscc/metrics.py line 7
 32 | 32 × 32 (?:pixel tile|image|tile) | PDF form of the 32 x 32 image and tile; design note: 32 × 32 image tile; scripts/design_numbers.py line 29
 5 | five 5 × 5 convolutions with 16, 32, 32, 32 and c filters | PDF form: design note: 5 × 5 filters, 16-32-32-32-c filters; jscc/model.py lines 84 to 99
-2 | ∥z∥2 = kP | PDF form of ||z||^2 = kP, design note: Power normalization fixes ‖x‖² = kP
+2 | ∥z∥2 = kP | PDF form of ||z||^2 = kP, design note: Power normalization fixes ‖x‖² = kP; jscc/model.py line 26
 10 | 10 log10 \|h\|2 | PDF form of 10 log10 |h|^2, design note: |h|² · SNR in dB, not clamped; jscc/snr.py line 29
 2 | because \|h\|2 is exponentially | PDF form of |h|^2, jscc/model.py line 50
-2 | ˆ σ2 = 1 N ∑N i=1 \|yi- pi\|2 | PDF form of the pilot noise estimate, design note: σ̂² = (1/N) Σ |y_i − x_i|²
-2 | Nˆ σ2/σ2 ∼ Gamma\(N,1\), with shape N and scale 1 | PDF form, design note: Then N σ̂²/σ² ~ Gamma(N, 1)
-1 | ΓN ∼ Gamma\(N,1\) | PDF form of the Gamma draw, jscc/snr.py (pilot_error_db)
-2 | log2 M ≈ kC- √kV Q-1\(p\) \+ 1 2 log2 k | PDF form of the normal approximation, design note: ½ log₂ k
-2 | \+ 1 2 log2 k √kV | PDF form of the block error probability, design note: ½ log₂ k
-11 | uses an 11×11 Gaussian window | PDF form, design note: 11 × 11 Gaussian window
-2 | V= γ\(γ\+ 2\)/\(γ\+ 1\)2 · \(log2 e\)2 | PDF form of the channel dispersion, design note: V = SNR(SNR + 2)/(SNR + 1)² · (log₂ e)²
-10 | \{10-1 ,10-2 ,10-3 ,10-4\} | PDF form of the outage targets, design note: p from {10⁻¹, 10⁻², 10⁻³, 10⁻⁴} chosen per SNR on 2,000 training images
+2 | ˆ σ2 = 1 N ∑N i=1 \|yi- pi\|2 | PDF form of the pilot noise estimate, design note: σ̂² = (1/N) Σ |y_i − x_i|²; jscc/snr.py line 14
+2 | Nˆ σ2/σ2 ∼ Gamma\(N,1\), with shape N and scale 1 | PDF form, design note: Then N σ̂²/σ² ~ Gamma(N, 1); jscc/snr.py line 14
+1 | ΓN ∼ Gamma\(N,1\) | PDF form of the Gamma draw, jscc/snr.py line 11 (pilot_error_db)
+2 | log2 M ≈ kC- √kV Q-1\(p\) \+ 1 2 log2 k | PDF form of the normal approximation, design note: ½ log₂ k; jscc/digital.py line 63
+2 | \+ 1 2 log2 k √kV | PDF form of the block error probability, design note: ½ log₂ k; jscc/digital.py line 69
+11 | uses an 11×11 Gaussian window | PDF form, design note: 11 × 11 Gaussian window; jscc/metrics.py line 11
+2 | V= γ\(γ\+ 2\)/\(γ\+ 1\)2 · \(log2 e\)2 | PDF form of the channel dispersion, design note: V = SNR(SNR + 2)/(SNR + 1)² · (log₂ e)²; jscc/digital.py line 58
+10 | \{10-1 ,10-2 ,10-3 ,10-4\} | PDF form of the outage targets, design note: p from {10⁻¹, 10⁻², 10⁻³, 10⁻⁴} chosen per SNR on 2,000 training images; scripts/baseline_jpeg2000.py line 26: P_SET
 1 | ϵ ∈ \{±1,±2,±3,±4\} dB | PDF form of the V2 offsets, jscc/experiments.py line 9: OFFSETS
 10 | learning rate of 10-3, divided by 10 from epoch 75 | PDF form, jscc/experiments.py line 7: lr=1e-3, lr_drop=75; design note: divided by 10 at epoch 75
-2 | fading draws in V1 and 2 in V2 | PDF form, design note: Rayleigh draws 5 in V1, 2 in V2
-2 | 0 to 20, robust \(AWGN\) step 2 | PDF form of a table row (V3 grid), design note: V2, V3, V6 0 to 20 dB step 2
+2 | fading draws in V1 and 2 in V2 | PDF form, design note: Rayleigh draws 5 in V1, 2 in V2; scripts/evaluate.py line 25: RAYLEIGH_DRAWS
+2 | 0 to 20, robust \(AWGN\) step 2 | PDF form of a table row (V3 grid), design note: V2, V3, V6 0 to 20 dB step 2; jscc/experiments.py line 16: grid(0, 20, 2)

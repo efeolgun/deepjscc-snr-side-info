@@ -1,0 +1,57 @@
+# Text assertions (checks/check_assertions.py): one row per sentence of report/report.tex that states a sign,
+# an SNR range, a count, a quantifier or an extreme macro. TAB-separated; see the docstring of the check.
+# A rewritten sentence needs its row updated.
+id	sentence substring	claim family	expected
+abs-rule-def	Clear means that three seeds agree in sign and their mean exceeds their range.	-	none (short form of the claim rule, defined in Methods D, no data fact)
+abs-g	At $k$/$n$~=~1/12 with additive white Gaussian noise (AWGN), $G$ is clear but small: \GainAdjConstAwgnCEightFive{} to \GainAdjConstAwgnCEightZero\,dB at SNRs of 0 to 20\,dB.	GainAdjConstAwgnCEight	all pass+; min = GainAdjConstAwgnCEightFive over SNR {0..20}; max = GainAdjConstAwgnCEightZero over SNR {0..20}
+abs-g-pos	At $k$/$n$~=~1/12 with additive white Gaussian noise (AWGN), $G$ is clear but small: \GainAdjConstAwgnCEightFive{} to \GainAdjConstAwgnCEightZero\,dB at SNRs of 0 to 20\,dB.	GainAdjConstAwgnCEight	all pass+
+abs-gl-n1	With one or two pilots, $L$ clearly exceeds $G$ at low SNR; from two up, $G$ clearly exceeds $L$ at high SNR.	GainMinusLossCEightNOne	pass- at SNR {0..10}
+abs-gl-n2	With one or two pilots, $L$ clearly exceeds $G$ at low SNR; from two up, $G$ clearly exceeds $L$ at high SNR.	GainMinusLossCEightNTwo	pass- at SNR {0..8}
+abs-gl-high	With one or two pilots, $L$ clearly exceeds $G$ at low SNR; from two up, $G$ clearly exceeds $L$ at high SNR.	GainMinusLossCEightN(Two|Four|Eight|Sixteen|ThirtyTwo|SixtyFour)	all pass+ over SNR {14..20}
+abs-c16-g	At $k$/$n$~=~1/6, $G$ is never clear and $G$ minus $L$ never clearly positive.	GainAdjConstAwgnCSixteen	all fail
+abs-c16-gl	At $k$/$n$~=~1/6, $G$ is never clear and $G$ minus $L$ never clearly positive.	GainMinusLossCSixteenN.*	count pass+ = 0
+abs-fact	$G$ and the mean $L$ of \kind{adj} are both at most \LossOffsetBothAdjAwgnCSixteenEpsMinusFourZero\,dB on AWGN at SNRs of 0 to 20\,dB.	(GainAdjConstAwgn|LossOffset(Both|Enc|Dec)AdjAwgn|LossPilotAdj)C.*	max = LossOffsetBothAdjAwgnCSixteenEpsMinusFourZero over SNR {0..20}
+abs-meaning	So \kind{adj} depends little on its SNR input.	-	none (plain meaning of abs-fact, the sentence before it)
+abs-dig	A wrong SNR also costs it less than a digital JPEG2000 link in every test.	LossDigitalMinusAdj(Pilot)?C.*	all pass+
+res-psnr-c8	With the true SNR, \kind{adj} minus either JPEG2000 baseline is clearly positive at every SNR at $k/n = 1/12$ (Fig.~\ref{fig:v1}).	GainAdjOverJpeg(Capacity|Finite)CEight	all pass+
+res-psnr-c16-cap	At $k/n = 1/6$ it is clearly positive at low SNR and clearly negative at high SNR.	GainAdjOverJpegCapacityCSixteen	pass+ at SNR {-5..6}; pass- at SNR {8..20}
+res-psnr-c16-fin	At $k/n = 1/6$ it is clearly positive at low SNR and clearly negative at high SNR.	GainAdjOverJpegFiniteCSixteen	pass+ at SNR {-5..8}; pass- at SNR {10..20}
+res-g-every	On AWGN at $k/n = 1/12$, $G$ (Fig.~\ref{fig:gainloss}) is clearly positive at every SNR from $-5$ to 20\,dB.	GainAdjConstAwgnCEight	all pass+; count pass+ = 26
+res-g-between	It lies between \GainAdjConstAwgnCEightFive{} and \GainAdjConstAwgnCEightZero\,dB at SNRs of 0 to 20\,dB.	GainAdjConstAwgnCEight	min = GainAdjConstAwgnCEightFive over SNR {0..20}; max = GainAdjConstAwgnCEightZero over SNR {0..20}
+res-g-c16	At $k/n = 1/6$, $G$ is not clear at any SNR.	GainAdjConstAwgnCSixteen	all fail
+res-l-every	With $N$ pilots, it is clearly positive everywhere, shrinks as $N$ grows and is largest at the lowest SNRs.	LossPilotAdjC.*	all pass+
+res-l-shrinks	With $N$ pilots, it is clearly positive everywhere, shrinks as $N$ grows and is largest at the lowest SNRs.	LossPilotAdjC.*	decreasing in n; peak at SNR {0..2}
+res-fig4-legend-colour	Colour, on clear cells only: the mean over the seeds, red for $G < L$, blue for $G > L$.	-	none (colour legend of Fig. 4, no data fact)
+res-fig4-legend-hatch	Hatched cells are not clear, and all other cells are clear.}	-	none (hatching legend of Fig. 4, no data fact)
+res-gl-n1	At $k/n = 1/12$ (Fig.~\ref{fig:gainminusloss}), one pilot makes $G - L$ clearly negative at SNRs of 0 to 10\,dB, with \GainMinusLossCEightNOneZero\,dB at an SNR of 0\,dB.	GainMinusLossCEightNOne	pass- at SNR {0..10}; no pass+ at SNR {0..20}; min = GainMinusLossCEightNOneZero; snr of GainMinusLossCEightNOneZero = 0
+res-gl-n2	Two pilots make it clearly negative at SNRs of 0 to 8\,dB and clearly positive at SNRs of 14 to 20\,dB.	GainMinusLossCEightNTwo	pass- at SNR {0..8}; pass+ at SNR {14..20}
+res-gl-n4	Four pilots give clear negative values at SNRs of 2 and 4\,dB and clear positive values at SNRs of 12 to 20\,dB.	GainMinusLossCEightNFour	pass- at SNR {2, 4}; pass+ at SNR {12..20}
+res-gl-c16-neg	At $k/n = 1/6$, one pilot makes $G - L$ clearly negative at SNRs of 0 to 8\,dB, and two at SNRs of 0 to 4\,dB.	GainMinusLossCSixteenN(One|Two)	count pass+ = 0; count pass- = 8
+res-gl-c16-n1	At $k/n = 1/6$, one pilot makes $G - L$ clearly negative at SNRs of 0 to 8\,dB, and two at SNRs of 0 to 4\,dB.	GainMinusLossCSixteenNOne	pass- at SNR {0..8}
+res-gl-c16-n2	At $k/n = 1/6$, one pilot makes $G - L$ clearly negative at SNRs of 0 to 8\,dB, and two at SNRs of 0 to 4\,dB.	GainMinusLossCSixteenNTwo	pass- at SNR {0..4}
+res-gl-c16-n4	From four pilots up, it is clear only once: negative, at an SNR of 0\,dB with four pilots.	GainMinusLossCSixteenN(Four|Eight|Sixteen|ThirtyTwo|SixtyFour)	count pass = 1
+res-gl-c16-n4b	From four pilots up, it is clear only once: negative, at an SNR of 0\,dB with four pilots.	GainMinusLossCSixteenNFour	count pass = 1; pass- at SNR {0}; isolated pass- at SNR {0}
+res-robust-almost	Training with pilot estimates cuts the loss: \kind{robust} loses clearly less than \kind{adj} at almost every $N$ and SNR.	LossCutRobustC.*	count pass+ = 149; count fail = 5; count pass- = 0; count fail = 5 over SNR {18, 20}
+res-robust-true-c8	At $k/n = 1/12$ it is clearly positive only at SNRs of $-3$ to $-1$\,dB, outside the training range.	CostRobustCEight	pass+ at SNR {-3..-1}; count pass = 3
+res-ray-c16	On slow Rayleigh fading, $G$ is not clear at any SNR at $k/n = 1/6$.	GainAdjConstRayCSixteen	all fail
+res-ray-c8	At $k/n = 1/12$ it is clear only at an SNR of $-2$\,dB, and this value is isolated.	GainAdjConstRayCEight	pass+ at SNR {-2}; count pass = 1; isolated pass+ at SNR {-2}
+res-inst	On fading, \kind{inst} gets the exact instantaneous SNR and clearly beats \kind{adj} at every SNR at both values of $k/n$, by \GainInstAdjCEightEighteen{} to \GainInstAdjCSixteenMinusFive\,dB.	GainInstAdjC(Eight|Sixteen)	all pass+; min = GainInstAdjCEightEighteen; max = GainInstAdjCSixteenMinusFive
+res-side-adj-minority	$L_{\mathrm{enc}} - L_{\mathrm{dec}}$ is clear at a minority of points on AWGN, mostly where a decoder error costs more for \kind{adj}.	LossEncMinusDecAdjAwgnC.*	minority pass; count pass = 34
+res-side-adj	$L_{\mathrm{enc}} - L_{\mathrm{dec}}$ is clear at a minority of points on AWGN, mostly where a decoder error costs more for \kind{adj}.	LossEncMinusDecAdjAwgnC.*	majority pass-; count pass- = 31; count pass+ = 3
+cap-offsets-circles	Every circle marks a clear $L_{\mathrm{dig}}$ minus $L$ of \kind{adj} (it passes the claim rule).}	LossDigitalMinusAdj(Pilot)?CSixteen.*	all pass+ over SNR {0, 10, 20}
+con-g-c8	On AWGN inside the training range, the input is worth a fraction of a dB at $k/n = 1/12$ and nothing clear at $k/n = 1/6$.	GainAdjConstAwgnCEight	all pass+ over SNR {0..20}
+con-g-c16	On AWGN inside the training range, the input is worth a fraction of a dB at $k/n = 1/12$ and nothing clear at $k/n = 1/6$.	GainAdjConstAwgnCSixteen	all fail over SNR {0..20}
+con-few	A wrong SNR costs \kind{adj} little too, but clearly more than the input gains with one or two pilots at low SNR.	GainMinusLossC(Eight|Sixteen)N(One|Two)	all pass- over SNR {0..4}
+con-eight	At $k/n = 1/12$, at least eight pilots make $G - L$ clearly positive at every SNR of 10 to 20\,dB.	GainMinusLossCEightN(Eight|Sixteen|ThirtyTwo|SixtyFour)	all pass+ over SNR {10..20}
+res-gl-eight-low	With these pilot counts, it is never clearly negative, and clearly positive at some low SNRs; for eight and sixteen pilots these are isolated.	GainMinusLossCEightN(Eight|Sixteen|ThirtyTwo|SixtyFour)	pass+ at SNR {0} subset ok (some low SNRs: 0 dB for all four, more for N = 32 and 64, Fig. 4); no pass- at SNR {0..20}
+res-gl-eight-iso	With these pilot counts, it is never clearly negative, and clearly positive at some low SNRs; for eight and sixteen pilots these are isolated.	GainMinusLossCEightN(Eight|Sixteen)	pass+ at SNR {0, 10..20}; isolated pass+ at SNR {0}
+con-enough	At $k/n = 1/12$, the input is worth its risk at high SNR from two pilots up.	GainMinusLossCEightN(Two|Four|Eight|Sixteen|ThirtyTwo|SixtyFour)	all pass+ over SNR {14..20}
+con-pilot-share	The pilots are not counted in $k/n$: at $k/n = 1/12$, eight pilots are \DesignPilotShareNEightCEight\,\% of $k$.	-	none (design share of the pilots, report/design.tex, no result)
+abs-question	Does knowing the SNR help more than a wrong value hurts?	-	none (the question of the study, no data fact)
+res-b-open	A wrong SNR also costs \kind{adj} little, but with one or two pilots at low SNR it costs more than the input gains.	GainMinusLossC(Eight|Sixteen)N(One|Two)	all pass- over SNR {0..4}
+res-l-max	On AWGN, the mean $L$ of \kind{adj} is at most \LossOffsetBothAdjAwgnCSixteenEpsMinusFourZero\,dB over every tested offset and pilot count.	(LossOffset(Both|Enc|Dec)AdjAwgn|LossPilotAdj)C.*	max = LossOffsetBothAdjAwgnCSixteenEpsMinusFourZero
+res-robust-true-c16	With the true SNR, \kind{adj} minus \kind{robust} is never clear at $k/n = 1/6$.	CostRobustCSixteen	all fail
+res-dig-fragile	The digital link is clearly more fragile in every test: an overestimate sets a rate that the channel cannot carry, so blocks fail (Fig.~\ref{fig:offsets}).	LossDigitalMinusAdj(Pilot)?C.*	all pass+
+res-dig-example	At an SNR of 20\,dB and $k/n = 1/6$, with an offset of 1\,dB, $L_{\mathrm{dig}}$ is \LossDigitalOffsetCSixteenEpsPlusOneTwenty\,dB and $L$ of \kind{adj} is \LossOffsetBothAdjAwgnCSixteenEpsPlusOneTwenty\,dB.	(LossDigitalOffset|LossOffsetBothAdjAwgn)CSixteenEpsPlusOne	snr of LossDigitalOffsetCSixteenEpsPlusOneTwenty = 20; snr of LossOffsetBothAdjAwgnCSixteenEpsPlusOneTwenty = 20
+con-const-c8	So in my models, \kind{const} covers these SNRs almost as well as \kind{adj} without being told the true SNR.	GainAdjConstAwgnCEight	all pass+ over SNR {0..20}
+con-const-c16	So in my models, \kind{const} covers these SNRs almost as well as \kind{adj} without being told the true SNR.	GainAdjConstAwgnCSixteen	all fail over SNR {0..20}

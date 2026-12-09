@@ -109,7 +109,8 @@ def main(argv=None):
         if not a.draft:
             gate = [([PY, CHECKS / "check_results.py", "--final", "--results", a.results, "--runs_dir", ROOT / "runs"],
                      "check_results --final"), ([PY, CHECKS / "check_figures.py", "--final", "--root", ROOT],
-                                                "check_figures --final")]
+                                                "check_figures --final"),
+                    ([PY, CHECKS / "check_assertions.py", "--root", ROOT], "check_assertions")]
             stopped = [f"not for submission: {label} fails (use --draft for a draft marked DRAFT)"
                        for cmd, label in gate if not run(cmd, label)]
             stopped += [f"not for submission: {path}:{line}: \\{marker} is open (use --draft for a draft)"

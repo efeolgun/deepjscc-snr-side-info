@@ -2018,6 +2018,224 @@ def submission_build_refuses_skip_pdf_text():
         assert "not allowed" not in log.getvalue()
 
 
+ASSERT_TEX = r"""\begin{abstract}
+At $k/n = 1/12$, $G$ minus $L$ is positive with at least eight pilots at SNRs of 10 to 20\,dB. With up to four pilots, it is negative at low SNR.
+\end{abstract}
+\section{Results}
+\paragraph{The gain}
+At $k/n = 1/12$ and an SNR of 10\,dB it is \GainAdjConstAwgnCEightTen\,dB, with seeds at one value.
+\paragraph{$G - L$}
+At $k/n = 1/12$, $G - L$ is negative with one pilot at SNRs of 0 to 10\,dB. It is positive for $N = 8$ and $N = 16$ at SNRs of 10 to 20\,dB, and at an SNR of 0\,dB as an isolated pass. For $N = 32$ it is positive at SNRs of 0, 2 and 8 to 20\,dB.
+\bibliographystyle{IEEEtran}
+"""
+E8 = "GainMinusLossCEightN"
+ASSERT_ROWS = [  # id, substring, family, expected: the sentences of ASSERT_TEX that the mutations below change
+    ("a-eight", "At $k/n = 1/12$, $G$ minus $L$ is positive with at least eight pilots at SNRs of 10 to 20\\,dB.", E8 + "(Eight|Sixteen|ThirtyTwo|SixtyFour)",
+     "pass+ at SNR {10..20} subset ok (at least eight pilots: N = 32 and 64 also pass lower, N = 8 and 16 at 0 dB)"),
+    ("a-four", "With up to four pilots, it is negative at low SNR.", E8 + "(One|Two|Four)",
+     "pass- at SNR {2..4} subset ok (low SNR: N = 1 and 2 are also negative up to 10 and 8 dB)"),
+    ("r-ten", "At $k/n = 1/12$ and an SNR of 10\\,dB it is \\GainAdjConstAwgnCEightTen\\,dB, with seeds at one value.", "GainAdjConstAwgnCEight", "snr of GainAdjConstAwgnCEightTen = 10"),
+    ("r-n1", "At $k/n = 1/12$, $G - L$ is negative with one pilot at SNRs of 0 to 10\\,dB.", E8 + "One", "pass- at SNR {0..10}"),
+    ("r-n8", "It is positive for $N = 8$ and $N = 16$ at SNRs of 10 to 20\\,dB, and at an SNR of 0\\,dB as an isolated pass.",
+     E8 + "(Eight|Sixteen)", "pass+ at SNR {0, 10..20}; isolated pass+ at SNR {0}"),
+    ("r-n32", "For $N = 32$ it is positive at SNRs of 0, 2 and 8 to 20\\,dB.", E8 + "ThirtyTwo", "pass+ at SNR {0, 2, 8..20}"),
+]
+
+
+def _assert_run(tmp, tex=ASSERT_TEX, rows=ASSERT_ROWS):
+    ca = _module("checks/check_assertions.py", "check_assertions")
+    (Path(tmp) / "r.tex").write_text(tex)
+    (Path(tmp) / "t.tsv").write_text("\n".join(["\t".join(ca.HEADER)] + ["\t".join(r) for r in rows]) + "\n")
+    return "\n".join(ca.check(ROOT, Path(tmp) / "t.tsv", Path(tmp) / "r.tex"))
+
+
+@test
+def text_assertions_pass_a_correct_row_and_catch_mutations():
+    """A changed number word, a wrong claim macro, a flipped sign and a widened SNR range
+    each fail the text check; the unchanged sentences pass; a changed sentence that no row covers fails."""
+    with tempfile.TemporaryDirectory() as tmp:
+        assert _assert_run(tmp) == "", _assert_run(tmp)
+        mutations = {
+            "number word": ("at least eight pilots", "at least two pilots"),
+            "wrong macro": ("it is \\GainAdjConstAwgnCEightTen", "it is \\GainAdjConstAwgnCEightZero"),
+            "sign flip": ("is negative with one pilot", "is positive with one pilot"),
+            "range": ("positive for $N = 8$ and $N = 16$ at SNRs of 10 to 20", "positive for $N = 8$ and $N = 16$ at SNRs of 4 to 20"),
+        }
+        for name, (old, new) in mutations.items():
+            assert old in ASSERT_TEX, name
+            out = _assert_run(tmp, ASSERT_TEX.replace(old, new))
+            assert "is not in r.tex" in out and "covers this sentence" in out, (name, out)
+
+
+@test
+def text_assertions_compare_with_claims_json():
+    """A row that disagrees with claims.json fails (wrong sign, wrong set, wrong extreme, wrong count), a set
+    that leaves out true passes is INCOMPLETE unless the row says 'subset ok (reason)', and a set with a point
+    that does not pass fails."""
+    with tempfile.TemporaryDirectory() as tmp:
+        sentence = "At $k/n = 1/12$, $G - L$ is negative with one pilot at SNRs of 0 to 10\\,dB."
+        tex = "\\section{Results}\n" + sentence + "\n\\bibliographystyle{x}\n"
+
+        def one(expected, family="GainMinusLossCEightNOne", needle=sentence):
+            return _assert_run(tmp, tex, [("x", needle, family, expected)])
+        assert one("pass- at SNR {0..10}") == "", one("pass- at SNR {0..10}")
+        assert "claimed at" in one("pass+ at SNR {0..10}"), one("pass+ at SNR {0..10}")
+        assert "INCOMPLETE" in one("pass- at SNR {0..8}"), one("pass- at SNR {0..8}")
+        assert one("pass- at SNR {0..8} subset ok (a test of the escape)") == ""
+        assert "claimed at" in one("pass- at SNR {0..12} subset ok (a test of the escape)")
+        assert "count pass- is 6" in one("count pass- = 5"), one("count pass- = 5")
+        assert "not a grid point" in one("pass- at SNR {3}"), one("pass- at SNR {3}")
+        assert "matches no claim" in one("pass- at SNR {0..10}", family="NoSuchFamily")
+        assert "not written in the sentence" in one("min = GainMinusLossCEightNOneZero")
+        macro = "\\GainAdjConstAwgnCEightFive{} and \\GainAdjConstAwgnCEightZero"
+        small = "At $k/n = 1/12$ it is small: it lies between " + macro + "\\,dB."
+        tex2 = "\\section{Results}\n" + small + "\n\\bibliographystyle{x}\n"
+        row = lambda e: _assert_run(tmp, tex2, [("m", small, "GainAdjConstAwgnCEight", e)])
+        good = "min = GainAdjConstAwgnCEightFive over SNR {0..20}; max = GainAdjConstAwgnCEightZero over SNR {0..20}"
+        assert row(good) == "", row(good)
+        assert "not GainAdjConstAwgnCEightFive" in row("max = GainAdjConstAwgnCEightFive over SNR {0..20}")
+        # claims.json changed after the text was written: the same row now fails
+        assert row(good) == ""
+        import json
+        doc = json.loads((ROOT / "results" / "claims.json").read_text())
+        for c in doc["claims"]:
+            if c["id"] == "GainAdjConstAwgnCEightZero":
+                c["per_seed"] = {"0": 0.01, "1": 0.011, "2": 0.012}
+                c["value"] = 0.011
+        (Path(tmp) / "claims.json").write_text(json.dumps(doc))
+        ca = _module("checks/check_assertions.py", "check_assertions")
+        out = "\n".join(ca.check(ROOT, Path(tmp) / "t.tsv", Path(tmp) / "r.tex", Path(tmp) / "claims.json"))
+        assert "not GainAdjConstAwgnCEightZero" in out, out
+
+
+GUARD_MUTATIONS = {  # six false sentences that an earlier version of the check let pass
+    "m1 k/n of the Rayleigh sentence": ("At $k/n = 1/12$ it is clear only", "At $k/n = 1/6$ it is clear only"),
+    "m2 decoder to encoder": ("where a decoder error costs more", "where an encoder error costs more"),
+    "m3 abstract k/n": ("$k$/$n$~=~1/12 with", "$k$/$n$~=~1/6 with"),
+    "m4 outside to inside": ("outside the training range", "inside the training range"),
+    "m5 fading to AWGN": ("On fading, \\kind{inst} gets", "On AWGN, \\kind{inst} gets"),
+    "m6 conclusion k/n": ("At $k/n = 1/12$, at least eight pilots", "At $k/n = 1/6$, at least eight pilots"),
+}
+GUARD_UNCOVERED = {  # two false sentences with data words that an earlier trigger list did not see
+    "u1 never": "At $k/n = 1/12$, $G$ is never clear on AWGN.",
+    "u2 beats": "With the true SNR, \\kind{adj} beats the digital baselines at $k/n = 1/6$ and high SNR.",
+}
+
+
+@test
+def text_assertions_catch_the_guard_mutations():
+    """The six mutations that wrongly passed now fail on a copy of report.tex (a row is
+    one whole sentence), the two uncovered false sentences need a row, a row of the wrong k/n, channel or model fails,
+    a part of a sentence fails, isolated looks at neighbours of either sign, and the real files pass."""
+    ca = _module("checks/check_assertions.py", "check_assertions")
+    real = (ROOT / "report" / "report.tex").read_text()
+    tsv = ROOT / "checks" / "text_assertions.tsv"
+    assert ca.check(ROOT, tsv, ROOT / "report" / "report.tex") == []
+    with tempfile.TemporaryDirectory() as tmp:
+        copy = Path(tmp) / "report.tex"
+        for name, (old, new) in GUARD_MUTATIONS.items():
+            assert real.count(old) == 1, name
+            copy.write_text(real.replace(old, new))
+            out = "\n".join(ca.check(ROOT, tsv, copy))
+            assert "is not in report.tex as a whole sentence" in out, (name, out)
+        for name, sentence in GUARD_UNCOVERED.items():
+            anchor = "Estimating the fade $h$ was not tested."
+            assert real.count(anchor) == 1
+            copy.write_text(real.replace(anchor, anchor + " " + sentence))
+            out = "\n".join(ca.check(ROOT, tsv, copy))
+            assert "covers this sentence" in out and sentence[:15] in out, (name, out)
+        # a row that holds only a part of a sentence fails, with its scope words outside
+        part = "is clear at a minority of points on AWGN."
+        row = ("p", part, "LossEncMinusDecAdjAwgnC.*", "minority pass")
+        assert "only part of a sentence" in _assert_run(tmp, "\\section{Results}\nIt " + part + "\n\\bibliographystyle{x}\n", [row])
+
+        def one(sentence, family, expected="all pass+"):
+            tex = "\\section{Results}\n" + sentence + "\n\\bibliographystyle{x}\n"
+            return _assert_run(tmp, tex, [("s", sentence, family, expected)])
+        good = "At $k/n = 1/12$ with AWGN, \\kind{adj} minus \\kind{robust} is clearly positive."
+        assert one(good, "LossCutRobustCEightN.*") == "", one(good, "LossCutRobustCEightN.*")
+        assert "other k/n" in one(good.replace("1/12", "1/6"), "LossCutRobustCEightN.*")
+        assert "names no k/n" in one("\\kind{adj} minus \\kind{robust} is clearly positive.", "LossCutRobustCEightN.*")
+        assert "is about fading" in one("On fading, \\kind{adj} minus \\kind{robust} is clearly positive at $k/n = 1/12$.",
+                                        "LossCutRobustCEightN.*".replace("C", "Awgn" "C", 1))
+        assert "says AWGN" in one("On AWGN, \\kind{inst} minus \\kind{adj} is clearly positive at $k/n = 1/12$.", "GainInstAdjCEight")
+        assert "says fading" in one("\\kind{adj} is clearly positive at $k/n = 1/12$.", "GainAdjConstRayCEight", "count pass+ = 1")
+        assert "\\kind{robust} is not in this sentence" in one("\\kind{adj} minus \\kind{inst} is clearly positive at $k/n = 1/12$.",
+                                                          "LossCutRobustCEightN.*")
+        assert "does not" in one("\\kind{robust} is clearly positive at $k/n = 1/12$.", "GainInstAdjCEight")
+        # isolated: no clear neighbour of either sign
+        iso = "At $k/n = 1/12$ with AWGN, its clear value at an SNR of 0\\,dB is isolated."
+        assert one(iso, "GainMinusLossCEightN(Eight|Sixteen)", "isolated pass+ at SNR {0}") == ""
+        out = one(iso, "GainMinusLossOffsetDecAwgnCEightEpsMinusThree", "isolated pass+ at SNR {0}")
+        assert "not isolated" in out and "either sign" in out, out
+
+
+@test
+def text_assertions_are_wired_and_the_real_rows_hold():
+    """The builds run the check; the rows of checks/text_assertions.tsv hold for the report of this checkout."""
+    ca = _module("checks/check_assertions.py", "check_assertions")
+    assert ca.check(ROOT) == [], ca.check(ROOT)
+    assert "check_assertions.py" in (ROOT / "scripts" / "build_report.py").read_text()
+    assert '"check_assertions.py"' in (ROOT / "scripts" / "build_release.py").read_text()
+
+
+@test
+def allowlist_line_without_a_source_fails():
+    """Every allowlist line needs a source, a file:line that exists (or a quote of the plan files, which this
+    repository does not ship); a line whose context matches nothing in the sources is reported STALE (a warning)."""
+    cn = _module("checks/check_numbers.py", "check_numbers")
+    with tempfile.TemporaryDirectory() as tmp:
+        root = _number_root(tmp)
+        (root / "report" / "main.tex").write_text(COMPARISON_GOOD)
+        _main_claims(root)
+        for name in ("PLAN.md", "DECISIONS.md"):  # short stand-ins, so that a file:line can exist or be past the end
+            (root / name).write_text("line 1\nline 2\nline 3\n")
+        allow = Path(tmp) / "a.txt"
+        cases = {
+            "0.50 | the level of adj is 0\\.50 dB | design note: nothing to look up": "no source",
+            "0.50 | the level of adj is 0\\.50 dB | model line jscc/nothere.py line 3": "does not exist",
+            "0.50 | the level of adj is 0\\.50 dB | PLAN.md line 99999": "past the end",
+        }
+        for line, part in cases.items():
+            allow.write_text(line + "\n")
+            fails = cn.read_allowlist(allow, root, got := [])
+            assert any(part in f for f in got), (line, got)
+        allow.write_text("0.50 | the level of adj is 0\\.50 dB | model line PLAN.md line 2\n"
+                         "0.25 | the level of the rest is 0\\.25 dB | DECISIONS.md:3\n")
+        info = []
+        cn.read_allowlist(allow, root, got := [], info)
+        assert not got and len(info) == 2, (got, info)
+        warn = []
+        cn.check(root, allow, warn=warn)
+        assert len(warn) == 2 and all("STALE" in w for w in warn), warn
+        (root / "report" / "extra.tex").write_text("\\input{numbers}\nThe level of the rest is 0.25~dB here.\n")
+        warn = []
+        cn.check(root, allow, warn=warn)
+        assert len(warn) == 1 and "0.50" in warn[0], warn
+
+
+@test
+def release_build_fails_a_check_that_crashes():
+    """scripts/build_release.py ignores only the history failures of a check that finished. A check that raises, ends
+    with no output, or prints a history failure and then crashes fails the build; a finished check does not."""
+    import contextlib
+    import io
+    br = _module("scripts/build_release.py", "build_release")
+    py = sys.executable
+
+    def run(code):
+        with contextlib.redirect_stdout(io.StringIO()):
+            return br.history_free([py, "-c", code], "test")
+    crash = run("raise RuntimeError('x')")
+    assert crash and "crashed or did not finish" in crash[-1], crash
+    assert run("import sys; sys.exit(0)"), "a check with no output passed"
+    history = "print('FAIL commit 1234 is not an ancestor of HEAD')"
+    assert run(history + "; raise RuntimeError('x')"), "a check that crashed after a history failure passed"
+    assert run(history + "; print('1 failures'); import sys; sys.exit(1)") == []
+    assert run("print('PASS')") == []
+    assert run("print('FAIL a real failure'); print('1 failures'); import sys; sys.exit(1)") == ["test: FAIL a real failure"]
+
+
 from tests import test_style  # noqa: E402  (style check: tests/test_style.py)
 TESTS.extend(test_style.TESTS)
 

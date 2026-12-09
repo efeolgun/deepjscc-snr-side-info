@@ -139,54 +139,55 @@ def title(ax, c, prefix="AWGN"):
 
 
 def fig_v1_awgn(d, out, smoke):
-    """Levels on AWGN: adj (3 seeds), the four fixed models (2 seeds) and the two JPEG2000 links of V7."""
-    fig, axes = plt.subplots(1, 2, figsize=(COL2, 1.7), sharey=True)
-    for ax, c in zip(axes, (16, 8)):
-        ends = {}
-        for s in FIXED_SNRS:
-            vals = np.array([[d.one("V1", run=f"awgn_c{c}_fixed{s}_s{sd}", snr_db=x, **TRUE) for x in V1]
-                             for sd in d.fixed_seeds])
-            ax.fill_between(V1, vals.min(0), vals.max(0), color="#b4b4b4", alpha=0.25, lw=0)
-            ax.plot(V1, vals.mean(0), color="#b4b4b4", lw=0.9,
-                    label="fixed (end label: training SNR; mean and range of 2 seeds)"
-                    if s == FIXED_SNRS[0] else None)
-            ends[s] = vals.mean(0)[-1]
-        y = -np.inf
-        for s in sorted(ends, key=ends.get):  # label positions only: at least 1.4 dB apart, so labels do not overlap
-            y = max(ends[s], y + 1.4)
-            ax.annotate(f"{s} dB", (V1[-1], ends[s]), xytext=(V1[-1] + 0.6, y), fontsize=6, color=MUTED, va="center")
-        adj = d.grid("V1", V1, channel="awgn", c=c, kind="adj", **TRUE)
-        ax.fill_between(V1, adj.min(0), adj.max(0), color=COLOR["adj"], alpha=0.2, lw=0)
-        ax.plot(V1, adj.mean(0), color=COLOR["adj"], lw=1.5, label="adj, true SNR (mean and range of 3 seeds)")
-        cap = [d.one("V7", c=c, snr_db=s, scheme="capacity") for s in V1]
-        fbl = [d.one("V7", c=c, snr_db=s, scheme="fbl_chosen") for s in V1]
-        ax.plot(V1, cap, color=INK, ls=(0, (1, 1.5)), lw=1.0, label="JPEG2000 + code at capacity")
-        ax.plot(V1, fbl, color=INK, ls="-.", lw=0.9, label="JPEG2000 + code of length k")
-        title(ax, c)
-        ax.set_xlabel("SNR (dB)")
-    axes[0].set_ylabel("PSNR (dB)")
-    fig.legend(handles=axes[0].get_legend_handles_labels()[0], loc="lower center", ncol=2, fontsize=6.5,
-               bbox_to_anchor=(0.5, -0.32))
+    """Levels on AWGN at c = 8 (k/n = 1/12): adj (3 seeds), the four fixed models (2 seeds) and the two JPEG2000
+    links of V7. One single-column panel. The k/n = 1/6 panel is not drawn: the text states those results."""
+    fig, ax = plt.subplots(1, 1, figsize=(COL1, 1.76))
+    c, ends = 8, {}
+    for s in FIXED_SNRS:
+        vals = np.array([[d.one("V1", run=f"awgn_c{c}_fixed{s}_s{sd}", snr_db=x, **TRUE) for x in V1]
+                         for sd in d.fixed_seeds])
+        ax.fill_between(V1, vals.min(0), vals.max(0), color="#b4b4b4", alpha=0.25, lw=0)
+        ax.plot(V1, vals.mean(0), color="#b4b4b4", lw=0.9,
+                label="fixed (end label: training SNR)" if s == FIXED_SNRS[0] else None)
+        ends[s] = vals.mean(0)[-1]
+    y = -np.inf
+    for s in sorted(ends, key=ends.get):  # label positions only: at least 1.4 dB apart, so labels do not overlap
+        y = max(ends[s], y + 1.4)
+        ax.annotate(f"{s} dB", (V1[-1], ends[s]), xytext=(V1[-1] + 0.6, y), fontsize=6.5, color=MUTED, va="center")
+    adj = d.grid("V1", V1, channel="awgn", c=c, kind="adj", **TRUE)
+    ax.fill_between(V1, adj.min(0), adj.max(0), color=COLOR["adj"], alpha=0.2, lw=0)
+    ax.plot(V1, adj.mean(0), color=COLOR["adj"], lw=1.5, label="adj, true SNR")
+    cap = [d.one("V7", c=c, snr_db=s, scheme="capacity") for s in V1]
+    fbl = [d.one("V7", c=c, snr_db=s, scheme="fbl_chosen") for s in V1]
+    ax.plot(V1, cap, color=INK, ls=(0, (1, 1.5)), lw=1.0, label="JPEG2000 + code at capacity")
+    ax.plot(V1, fbl, color=INK, ls="-.", lw=0.9, label="JPEG2000 + code of length k")
+    title(ax, c)
+    ax.set_xlabel("SNR (dB)")
+    ax.set_ylabel("PSNR (dB)")
+    ax.legend(handles=ax.get_legend_handles_labels()[0], loc="lower right", ncol=1, fontsize=6.5,
+              borderaxespad=0.3, labelspacing=0.3)
     return save(fig, out, "v1_awgn", smoke)
 
 
 def fig_gain_loss(d, out, smoke):
-    """G = adj - const on the V1 grid and L of adj with N pilots at both sides on the V3 grid, per seed."""
-    fig, axes = plt.subplots(1, 2, figsize=(COL2, 2.0), sharey=True)
-    for ax, c in zip(axes, (16, 8)):
-        ax.axhline(0, color=MUTED, lw=0.7)
-        ref = d.grid("V3", EVEN, c=c, kind="adj", **TRUE)
-        for n in L_PILOTS:
-            est = d.grid("V3", EVEN, c=c, kind="adj", enc=f"pilot:{n}", dec=f"pilot:{n}")
-            rule_line(ax, EVEN, ref - est, N_COLOR[n], label=f"L, N = {n}", ms=2.6)
-        adj, const = (d.grid("V1", V1, channel="awgn", c=c, kind=k, **TRUE) for k in ("adj", "const"))
-        rule_line(ax, V1, adj - const, INK, label="G = adj − const")
-        title(ax, c)
-        ax.set_xlabel("SNR (dB)")
-    axes[0].set_ylabel("PSNR difference (dB)")
-    h, _ = axes[1].get_legend_handles_labels()
-    fig.legend(handles=[h[-1]] + h[:-1] + rule_handles(), loc="lower center", ncol=7, fontsize=6.5,
-               bbox_to_anchor=(0.5, -0.21), columnspacing=1.2, handlelength=1.6)
+    """G = adj - const on the V1 grid and L of adj with N pilots at both sides on the V3 grid, per seed, at c = 8
+    (k/n = 1/12). One single-column panel. The k/n = 1/6 panel is not drawn: the text states those results."""
+    fig, ax = plt.subplots(1, 1, figsize=(COL1, 1.76))
+    c = 8
+    ax.axhline(0, color=MUTED, lw=0.7)
+    ref = d.grid("V3", EVEN, c=c, kind="adj", **TRUE)
+    for n in L_PILOTS:
+        est = d.grid("V3", EVEN, c=c, kind="adj", enc=f"pilot:{n}", dec=f"pilot:{n}")
+        rule_line(ax, EVEN, ref - est, N_COLOR[n], label=f"L, N = {n}", ms=2.6)
+    adj, const = (d.grid("V1", V1, channel="awgn", c=c, kind=k, **TRUE) for k in ("adj", "const"))
+    rule_line(ax, V1, adj - const, INK, label="G = adj − const")
+    title(ax, c)
+    ax.set_xlabel("SNR (dB)")
+    ax.set_ylabel("PSNR difference (dB)")
+    ax.set_ylim(top=1.55)  # room for the legend above the curves
+    h, _ = ax.get_legend_handles_labels()
+    ax.legend(handles=[h[-1]] + h[:-1] + rule_handles(), loc="upper right", ncol=2, fontsize=6.5,
+              borderaxespad=0.3, labelspacing=0.3, columnspacing=1.0, handlelength=1.4)
     return save(fig, out, "gain_loss", smoke)
 
 

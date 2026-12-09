@@ -2,7 +2,7 @@
 
 This repository holds the code, results and report of a course project by Efe Olgun. The project studies a deep joint source-channel coding network (DeepJSCC) with attention modules, called ADJSCC. The network takes the channel signal-to-noise ratio (SNR) as an input. A real receiver can only estimate the SNR, for example from pilot symbols. The question is when the gain of the SNR input is larger than the loss caused by an estimated SNR. The main results, copied from the abstract of the report:
 
-> On a channel with additive white Gaussian noise (AWGN), at a bandwidth ratio $k$/$n$ = 1/12, $G$ is positive at every test SNR. It is small at SNRs of 0 to 20 dB. In this setting, $G$ minus $L$ is positive with at least eight pilots at SNRs of 10 to 20 dB. With up to four pilots, it is negative at low SNR. The pilots are not counted in $k$/$n$. At $k$/$n$ = 1/6, and for the average SNR on Rayleigh fading, $G$ has no claimable sign apart from one isolated SNR. Training with pilot estimates cuts the pilot loss on AWGN at almost every tested point. On AWGN, a digital JPEG2000 link loses more image quality (PSNR) than my network from every tested SNR offset and pilot count.
+> I compare my model `adj` with one trained the same way whose SNR input is always 10 dB. Their difference in image quality (PSNR) is the gain $G$. The loss $L$ is what `adj` loses with a wrong SNR, from a fixed offset or $N$ pilots. The bandwidth ratio $k$/$n$ does not count the pilots. Clear means that three seeds agree in sign and their mean exceeds their range. At $k$/$n$ = 1/12 with additive white Gaussian noise (AWGN), $G$ is clear but small: 0.07 to 0.20 dB at SNRs of 0 to 20 dB. With one or two pilots, $L$ clearly exceeds $G$ at low SNR; from two up, $G$ clearly exceeds $L$ at high SNR. At $k$/$n$ = 1/6, $G$ is never clear and $G$ minus $L$ never clearly positive. $G$ and the mean $L$ of `adj` are both at most 0.77 dB on AWGN at SNRs of 0 to 20 dB. So `adj` depends little on its SNR input. A wrong SNR also costs it less than a digital JPEG2000 link in every test.
 
 ## Report
 
@@ -63,12 +63,14 @@ It needs Python with the packages of `requirements-lock.txt`, `tectonic` with it
 1. `scripts/claims.py` regenerates `results/claims.json`, `report/numbers.tex`, `report/litnumbers.tex` and `generated/` from `results/`. The build fails if one of them differs from the shipped file.
 2. `scripts/design_numbers.py --check` confirms that `report/design.tex` matches the code.
 3. `checks/check_results.py --final` and `checks/check_figures.py --final` check the result tables and the figures.
-4. `checks/check_numbers.py`, `checks/check_citations.py` and `checks/check_style.py` check numbers, citations and writing style.
+4. `checks/check_numbers.py`, `checks/check_assertions.py`, `checks/check_citations.py` and `checks/check_style.py` check numbers, the result sentences, citations and writing style. `checks/check_assertions.py` compares each sentence that states a sign, a range, a count or an extreme with `results/claims.json`, using the rows of `checks/text_assertions.tsv`.
 5. `tectonic` compiles `report/report.tex`, and the logs must hold no undefined reference, citation or macro.
 6. The PDF text must hold no `??`, and every number in it must come from a generated file, the allowlist or a document position.
 7. The PDF is copied to `report/report.pdf`.
 
-The build skips four checks that need the private development history or files that are not shipped. The commit checks in `check_results.py` and `check_figures.py` are ignored. `check_runs.py` is not run, because it needs the model weights. The allowlist no longer quotes the private plan files. The `scripts/build_report.py` script is the original build and does not work without that history.
+With `SOURCE_DATE_EPOCH=1796849456`, the time of the original build, the rebuilt PDF is byte-identical to the shipped `report/report.pdf`. Without it, only the creation date and the file ID differ.
+
+The build skips four checks that need the private development history or files that are not shipped. The commit checks in `check_results.py` and `check_figures.py` are ignored, but a check that crashes still fails the build. `check_runs.py` is not run, because it needs the model weights. The allowlist no longer quotes the private plan files. Each allowlist line cites a file and line of this repository instead. The `scripts/build_report.py` script is the original build and does not work without that history.
 
 ## Tests
 

@@ -419,7 +419,11 @@ PROBES = ("{}", "the gain reaches {}", "G is {}", "L is {}", "a loss of {}", "a 
           "the result is {}", "PSNR of {}", "an SSIM of {}", "about {}")
 
 
-def read_allowlist(path, root, fails):
+SOURCE_REF = re.compile(r"((?:[\w.-]+/)*[\w.-]+\.(?:py|md|tex|tsv|txt|json|sh|swift|bib))(?::|,? lines?\s)\s*(\d+)")
+
+
+def read_allowlist(path, root, fails, info=None):
+    """info (optional list): gets (line number, literal, regex) of every valid line, for the STALE report."""
     allowed = {}
     plan = "".join((Path(root) / name).read_text() for name in ("PLAN.md", "DECISIONS.md")
                    if (Path(root) / name).exists())
@@ -446,13 +450,27 @@ def read_allowlist(path, root, fails):
         if any(rx.search(p.format(literal)) for p in PROBES):
             fails.append(f"{path}:{i}: the context {context!r} matches a bare result sentence; make it specific")
             continue
-        for quote in re.findall(r'"([^"]+)"', reason):
+        quotes = re.findall(r'"([^"]+)"', reason)
+        refs = SOURCE_REF.findall(reason)
+        for name, number in refs:  # a file:line that exists is a source
+            # the files of the checkout under test, else the files of this repository (a test checkout has few)
+            found = [t for t in (Path(root) / name, ROOT / name) if t.is_file()]
+            if not found:
+                fails.append(f"{path}:{i}: the source {name}:{number} does not exist")
+            elif not any(1 <= int(number) <= len(t.read_text(errors="replace").splitlines()) for t in found):
+                fails.append(f"{path}:{i}: the source {name}:{number} is past the end of the file")
+        if not quotes and not refs:
+            fails.append(f"{path}:{i}: no source: the reason needs a quote from PLAN.md or DECISIONS.md, or a "
+                         f"file:line that exists (\"file.py line 12\")")
+        for quote in quotes:
             if len(quote.split()) < 3 or not re.search(r"[^\W\d_]", quote):
                 fails.append(f"{path}:{i}: the quote {quote!r} is trivial: a quote has at least three words and a "
                              f"letter, so it can be found only in its own place")
             elif quote not in plan:
                 fails.append(f"{path}:{i}: the quote {quote!r} is not in PLAN.md or DECISIONS.md")
         allowed.setdefault(literal, []).append(rx)
+        if info is not None:
+            info.append((i, literal, rx))
     return allowed
 
 
@@ -843,11 +861,12 @@ def check_html_claims(raw, rel, table, lit, fails):
     return out
 
 
-def check(root, allowlist, results=None, claims_path=None, smoke=False, lit_path=None):
-    root, fails = Path(root), []
+def check(root, allowlist, results=None, claims_path=None, smoke=False, lit_path=None, warn=None):
+    """warn (optional list): gets the STALE allowlist lines, a warning and not a failure."""
+    root, fails, plain, info = Path(root), [], [], []
     claims = load_claims_module()
     prefixes = tuple(sorted({spec["id"][0] for spec in claims.REGISTRY}))
-    allowed = read_allowlist(allowlist, root if (root / "PLAN.md").exists() else ROOT, fails)
+    allowed = read_allowlist(allowlist, root if (root / "PLAN.md").exists() else ROOT, fails, info)
     results = Path(results) if results else root / "results"
     json_path = Path(claims_path) if claims_path else root / "results" / "claims.json"
     numbers_path, litnum_path = root / "report" / "numbers.tex", root / "report" / "litnumbers.tex"
@@ -949,6 +968,7 @@ def check(root, allowlist, results=None, claims_path=None, smoke=False, lit_path
                 raw = check_html_claims(raw, rel, html_table, lit_html, fails)
             forced = siunitx_spans(raw)
             t = plain_tex(raw)
+        plain.append(t.s)
         spans = context_spans(t, allowed)
         for start, end, key in find_literals(t, forced, skip):
             if not allowed_here(t, start, end, key, allowed, spans):
@@ -983,6 +1003,12 @@ def check(root, allowlist, results=None, claims_path=None, smoke=False, lit_path
                 fails.append(f"{rel}: exists without claims.json: run scripts/claims.py")
             elif g.read_text() != expected[g.name]:
                 fails.append(f"{rel} differs from what scripts/claims.py writes: run scripts/claims.py")
+    if warn is not None:  # an allowlist line whose context matches no source text and no PDF text
+        pdf_txt = root / "build" / "report" / "report.txt"
+        haystack = plain + ([pdf_txt.read_text(errors="replace")] if pdf_txt.exists() else [])
+        warn += [f"{allowlist}:{i}: STALE: the context of {literal!r} matches nothing in the sources"
+                 f"{' and the PDF text' if pdf_txt.exists() else ''}"
+                 for i, literal, rx in info if not any(rx.search(h) for h in haystack)]
     return fails
 
 
@@ -1178,7 +1204,12 @@ def main(argv=None):
     p.add_argument("--lit", default=None, help="default <root>/literature/lit_claims.tsv")
     p.add_argument("--smoke", action="store_true", help="the outputs are SMOKE-marked test outputs")
     a = p.parse_args(argv)
-    fails = check(a.root, a.allowlist, a.results, a.claims, a.smoke, a.lit)
+    warns = []
+    fails = check(a.root, a.allowlist, a.results, a.claims, a.smoke, a.lit, warns)
+    for w in warns:
+        print("WARN", w)
+    if warns:
+        print(f"WARN {len(warns)} STALE allowlist line(s): the report text no longer holds their context")
     for f in fails:
         print("FAIL", f)
     print("PASS" if not fails else f"{len(fails)} failures")
