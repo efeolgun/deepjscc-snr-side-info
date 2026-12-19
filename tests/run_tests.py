@@ -2109,12 +2109,12 @@ def text_assertions_compare_with_claims_json():
 
 
 GUARD_MUTATIONS = {  # six false sentences that an earlier version of the check let pass
-    "m1 k/n of the Rayleigh sentence": ("At $k/n = 1/12$ it is clear only", "At $k/n = 1/6$ it is clear only"),
-    "m2 decoder to encoder": ("where a decoder error costs more", "where an encoder error costs more"),
-    "m3 abstract k/n": ("$k$/$n$~=~1/12 with", "$k$/$n$~=~1/6 with"),
-    "m4 outside to inside": ("outside the training range", "inside the training range"),
-    "m5 fading to AWGN": ("On fading, \\kind{inst} gets", "On AWGN, \\kind{inst} gets"),
-    "m6 conclusion k/n": ("At $k/n = 1/12$, at least eight pilots", "At $k/n = 1/6$, at least eight pilots"),
+    "m1 k/n of the Rayleigh sentence": ("$-2$\\,dB at $k/n = 1/12$, an isolated", "$-2$\\,dB at $k/n = 1/6$, an isolated"),
+    "m2 decoder to encoder": ("at most of these $L_{\\mathrm{dec}}$ is larger", "at most of these $L_{\\mathrm{enc}}$ is larger"),
+    "m3 abstract k/n": ("ratio $k$/$n$~=~1/12, $G$", "ratio $k$/$n$~=~1/6, $G$"),
+    "m4 outside to inside": ("$k/n = 1/12$, outside it.", "$k/n = 1/12$, inside it."),
+    "m5 fading to AWGN": ("\\kind{inst}, which gets", "On AWGN, \\kind{inst}, which gets"),
+    "m6 conclusion k/n": ("At $k/n = 1/12$, the input pays off", "At $k/n = 1/6$, the input pays off"),
 }
 GUARD_UNCOVERED = {  # two false sentences with data words that an earlier trigger list did not see
     "u1 never": "At $k/n = 1/12$, $G$ is never clear on AWGN.",

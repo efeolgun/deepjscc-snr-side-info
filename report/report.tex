@@ -29,7 +29,7 @@
 \maketitle
 
 \begin{abstract}
-ADJSCC, a neural network that sends images over noisy channels, is told the signal-to-noise ratio (SNR), so that a single model can cover many SNRs. A real receiver estimates the SNR from known pilot symbols and can get it wrong. Does knowing the SNR help more than a wrong value hurts? I compare my model \kind{adj} with one trained the same way whose SNR input is always 10\,dB. Their difference in image quality (PSNR) is the gain $G$. The loss $L$ is what \kind{adj} loses with a wrong SNR, from a fixed offset or $N$ pilots. The bandwidth ratio $k$/$n$ does not count the pilots. Clear means that three seeds agree in sign and the size of their mean exceeds their range. At $k$/$n$~=~1/12 with additive white Gaussian noise (AWGN), $G$ is clear but small: \GainAdjConstAwgnCEightFive{} to \GainAdjConstAwgnCEightZero\,dB at SNRs of 0 to 20\,dB. With one or two pilots, $L$ clearly exceeds $G$ at low SNR; from two up, $G$ clearly exceeds $L$ at high SNR. At $k$/$n$~=~1/6, $G$ is never clear and $G$ minus $L$ never clearly positive. $G$ and the mean $L$ of \kind{adj} are both at most \LossOffsetBothAdjAwgnCSixteenEpsMinusFourZero\,dB on AWGN at SNRs of 0 to 20\,dB. So \kind{adj} depends little on its SNR input. On AWGN, a wrong SNR at the encoder and decoder also costs it less than a digital JPEG2000 link in every test.
+ADJSCC, a neural network that sends images over noisy channels, is told the signal-to-noise ratio (SNR) of the channel. A real receiver estimates the SNR from known pilot symbols and can get it wrong. Does knowing the SNR help more than a wrong value hurts? On an additive white Gaussian noise (AWGN) channel, I compare my model \kind{adj} with a copy trained with its SNR input fixed at 10\,dB. Their difference in image quality (PSNR) is the gain $G$. The loss $L$ is what a wrong SNR, from an offset or $N$ pilots, costs \kind{adj}. A difference is clear if all three training seeds agree on its sign and the size of their mean exceeds their range. At a bandwidth ratio $k$/$n$~=~1/12, $G$ is clear but small: \GainAdjConstAwgnCEightFive{} to \GainAdjConstAwgnCEightZero\,dB at SNRs of 0 to 20\,dB. With one or two pilots, $L$ clearly exceeds $G$ at low SNR; with two or more, $G$ clearly exceeds $L$ at high SNR. At $k$/$n$~=~1/6, $G$ is never clear and $G$ minus $L$ is never clearly positive. $G$ and the mean $L$ are at most \LossOffsetBothAdjAwgnCSixteenEpsMinusFourZero\,dB at SNRs of 0 to 20\,dB, so \kind{adj} depends little on its SNR input. A digital JPEG2000 link loses more than \kind{adj} from a wrong SNR in every test.
 \end{abstract}
 
 \section{Introduction}
@@ -41,7 +41,7 @@ A real receiver only estimates the SNR, so this input can be wrong. The input is
 
 Xu et al.~\cite[Fig.~9]{xu2022wireless} and Yuan et al.~\cite[Sec.~4.2]{yuan2024channel} report that ADJSCC loses image quality when the fed-back SNR is wrong. Others perturb only the decoder's SNR~\cite[Sec.~4.2]{ding2021snr}, or train a model that can ``learn to compensate for CSI estimation errors'' (CSI: channel state information)~\cite{wu2022channel}.
 
-My project proposal~\cite{olgun2026proposal} planned DeepJSCC with the ADJSCC attention modules and SNR inputs off by, for example, $\pm$\LitProposalOffsetSmall{} or $\pm$\LitProposalOffsetLarge\,dB.
+I measure $G$ and $L$ with SNR errors from fixed offsets, as my proposal~\cite{olgun2026proposal} planned, and from pilot estimates. A digital JPEG2000 link with the same kinds of SNR error is the reference.
 
 \section{Methods}
 \label{sec:method}
@@ -73,12 +73,12 @@ My project proposal~\cite{olgun2026proposal} planned DeepJSCC with the ADJSCC at
 
 An image $x$ has three colour channels of $H\times W$ pixels with values in $[0,1]$, so it has $n = 3HW$ values. The encoder $f_\theta$ maps it to $2k$ real numbers, read as $k$ complex symbols $z$. A normalization layer sets the average power per symbol to $P = 1$ for each image. The channel (Fig.~\ref{fig:link}) is $y = h\,z + w$, with $w \sim \mathcal{CN}(0, \sigma^2 I_k), \sigma^2 = P \cdot 10^{-s/10}$, where $s$ is the SNR in dB. For AWGN, $h = 1$. On slow Rayleigh fading, the channel draws $h \sim \mathcal{CN}(0,1)$ once per image; the decoder does not get $h$, and $s$ is the average SNR. Training minimizes the mean squared error $\frac{1}{n}\lVert x - \hat x\rVert_2^2$ of the reconstruction $\hat x$, and quality is the peak signal-to-noise ratio (PSNR) in dB.
 
-As in~\cite{bourtsoulatze2019deep}, the encoder has five $5\times5$ convolutions with 16, 32, 32, 32 and $c$ filters. The first two have stride 2, and a PReLU follows each layer. The output has $c\cdot\frac{H}{4}\cdot\frac{W}{4}$ real values, so $k = cHW/32$ and $k/n = c/96$, the bandwidth ratio in channel symbols per pixel value. With $c = 16$, $k/n = 1/6$ and $k = \DesignSymbolsCSixteen$ for a CIFAR-10 image; with $c = 8$, $k/n = 1/12$ and $k = \DesignSymbolsCEight$. The decoder mirrors the encoder. An AF module scales each feature map by a factor that two fully connected layers compute from the map means and $\hat s$ in dB.
+As in~\cite{bourtsoulatze2019deep}, the encoder has five $5\times5$ convolutions with 16, 32, 32, 32 and $c$ filters. The first two have stride 2, and a PReLU follows each layer. The output has $c\cdot\frac{H}{4}\cdot\frac{W}{4}$ real values, so $k = cHW/32$ and $k/n = c/96$, the bandwidth ratio in channel symbols per pixel value. With $c = 16$, $k/n = 1/6$ and $k = \DesignSymbolsCSixteen$ for the $32\times32$ images of CIFAR-10; with $c = 8$, $k/n = 1/12$ and $k = \DesignSymbolsCEight$. The decoder mirrors the encoder. An AF module scales each feature map by a factor that two fully connected layers compute from the map means and $\hat s$ in dB.
 
 \subsection{Five kinds of model}
 \label{sec:kinds}
 
-\kind{adj} gets the true SNR. \kind{const} has the same AF modules, but its SNR input is always 10\,dB, so $G$ measures the SNR input alone, not the AF modules. \kind{robust} trains with an SNR estimated from 4 pilots, the same at both sides. \kind{inst} runs on Rayleigh fading only and gets the instantaneous SNR $s + 10\log_{10}|h|^2$ in dB, not clamped. All four draw a new training SNR for each image in each batch, uniform on 0 to 20\,dB. The \kind{fixed} models have no AF modules, and each trains at one SNR of 1, 7, 13 or 19\,dB.
+\kind{adj} gets the true SNR. \kind{const} has the same AF modules, but its SNR input is always 10\,dB, so $G$ measures the SNR input alone, not the AF modules. \kind{robust} trains with an SNR estimated from 4 pilots, the same at both sides. \kind{inst} runs on Rayleigh fading only and gets the instantaneous SNR $s + 10\log_{10}|h|^2$ in dB. All four draw a new training SNR for each image in each batch, uniform on 0 to 20\,dB. The \kind{fixed} models have no AF modules, and each trains at one SNR of 1, 7, 13 or 19\,dB.
 
 \subsection{SNR estimates and errors}
 \label{sec:estimators}
@@ -100,19 +100,19 @@ Let $\mathrm{PSNR}_{\kind{adj}}(s; \hat s_{\mathrm{enc}}, \hat s_{\mathrm{dec}})
 \end{align}
 where $q$ sets $\hat s_{\mathrm{enc}}$ and $\hat s_{\mathrm{dec}}$; $L$ of \kind{robust} has the same form. So $G - L_q$ is \kind{adj} with SNR source $q$ minus \kind{const}.
 
-The claim rule was fixed before any result. It calls a difference clear where all three seeds agree in sign and the absolute mean exceeds the seed range (largest minus smallest value). Otherwise it is not clear, which does not mean zero. With independent seeds and a true mean of zero, the rule still passes \DesignRuleFalsePass\,\% of claims (Gaussian model, \DesignRuleFalsePassTrials{} simulated trials). A clear value whose neighbouring SNRs are not clear is isolated and can come from chance.
+The claim rule was fixed before any result. It calls a difference clear where all three seeds agree in sign and the absolute mean exceeds the seed range (largest minus smallest value). Otherwise it is not clear, which does not mean zero. With independent seeds and a true mean of zero, the rule still passes \DesignRuleFalsePass\,\% of claims (simulated, Gaussian model). A clear value whose neighbouring SNRs are not clear is isolated and can come from chance.
 
 \subsection{Digital link}
 \label{sec:digital}
 
-The digital link codes each image with JPEG2000 (OpenJPEG through Pillow, colour transform on), on AWGN only. Its payload comes from the normal approximation~\cite{polyanskiy2010channel} for block length $k$, at a block error probability chosen per SNR to maximize PSNR on training images. With a wrong SNR, the payload is set for $\hat s$, and block errors, which show the mean colour, follow at the true SNR. Fig.~\ref{fig:v1} also shows the same coder with a code at capacity. The link has no seeds, so a comparison with it uses the seed range of \kind{adj} alone.
+The digital link codes each image with JPEG2000 (colour transform on), on AWGN only. Its payload comes from the normal approximation~\cite{polyanskiy2010channel} for block length $k$, at a block error probability chosen per SNR to maximize PSNR on training images. With a wrong SNR, the payload is set for $\hat s$, but block errors follow the true SNR. A failed block gives a flat image in the mean colour of the training images. Fig.~\ref{fig:v1} also shows the same coder with a code at capacity. The link has no seeds, so a comparison with it uses the seed range of \kind{adj} alone.
 
 \section{Data}
 \label{sec:data}
 
 Training uses the 50,000 CIFAR-10 training images, and testing uses the 10,000 test images~\cite{krizhevsky2009learning}. Adam~\cite{kingma2015adam} runs with a learning rate of $10^{-3}$, divided by 10 from epoch 75, and a batch size of 64, for 100 epochs. The gradient norm is clipped at 1.0 for every model, and I keep the final model. For each $c$, I train \kind{const} and \kind{adj} for each channel, \kind{robust} for AWGN and \kind{inst} for fading, with training seeds 0, 1 and 2. I also train the four \kind{fixed} models with seeds 0 and 1.
 
-The true-SNR test runs every model at SNRs of $-5$ to 20\,dB in 1\,dB steps. On fading, it gives each test image 5 fading draws. The offset test varies $\epsilon \in \{\pm 1, \pm 2, \pm 3, \pm 4\}$\,dB and its side, and the pilot test $N \in \{1, 2, 4, 8, 16, 32, 64\}$ for \kind{adj} and \kind{robust}. These two tests and the digital link use SNRs of 0 to 20\,dB in 2\,dB steps. Results for a 1\,dB quantizer and an energy estimate are left out.
+The true-SNR test runs every model at SNRs of $-5$ to 20\,dB in 1\,dB steps. On fading, it gives each test image 5 fading draws. The offset test varies $\epsilon \in \{\pm 1, \pm 2, \pm 3, \pm 4\}$\,dB and its side, and the pilot test $N \in \{1, 2, 4, 8, 16, 32, 64\}$ for \kind{adj} and \kind{robust}. These two tests and the digital link use SNRs of 0 to 20\,dB in 2\,dB steps. Results for two more SNR sources, a quantizer and an energy estimate, are not reported.
 
 \begin{figure}[t]
 \centering
@@ -132,15 +132,15 @@ The true-SNR test runs every model at SNRs of $-5$ to 20\,dB in 1\,dB steps. On 
 
 \subsection{The SNR input helps only a little}
 
-On AWGN at $k/n = 1/12$, $G$ (Fig.~\ref{fig:gainloss}) is clearly positive at every SNR from $-5$ to 20\,dB. It lies between \GainAdjConstAwgnCEightFive{} and \GainAdjConstAwgnCEightZero\,dB at SNRs of 0 to 20\,dB. At $k/n = 1/6$, $G$ is not clear at any SNR.
+On AWGN at $k/n = 1/12$, $G$ (Fig.~\ref{fig:gainloss}) is clearly positive at every tested SNR, and \GainAdjConstAwgnCEightFive{} to \GainAdjConstAwgnCEightZero\,dB inside the training range. At $k/n = 1/6$, $G$ is not clear at any SNR.
 
-On slow Rayleigh fading, $G$ is not clear at any SNR at $k/n = 1/6$. At $k/n = 1/12$ it is clear only at an SNR of $-2$\,dB, and this value is isolated. On fading, \kind{inst} gets the exact instantaneous SNR and clearly beats \kind{adj} at every SNR at both values of $k/n$, by \GainInstAdjCEightEighteen{} to \GainInstAdjCSixteenMinusFive\,dB. Estimating the fade $h$ was not tested.
+On slow Rayleigh fading, $G$ is clear only once, at an SNR of $-2$\,dB at $k/n = 1/12$, an isolated point. \kind{inst}, which gets the exact instantaneous SNR, clearly beats \kind{adj} at every SNR and at both $k/n$, by \GainInstAdjCEightEighteen{} to \GainInstAdjCSixteenMinusFive\,dB. Estimating the fade $h$ was not tested.
 
 \subsection{What a wrong SNR costs}
 
-A wrong SNR also costs \kind{adj} little, but with one or two pilots at low SNR it costs more than the input gains. On AWGN, the mean $L$ of \kind{adj} is at most \LossOffsetBothAdjAwgnCSixteenEpsMinusFourZero\,dB over every tested offset and pilot count. With $N$ pilots, it is clearly positive everywhere, shrinks as $N$ grows and is largest at the lowest SNRs.
+A wrong SNR also costs \kind{adj} little, but with one or two pilots at low SNR it costs more than the input gains. On AWGN, the mean $L$ of \kind{adj} is at most \LossOffsetBothAdjAwgnCSixteenEpsMinusFourZero\,dB over every tested offset and pilot count. With $N$ pilots, it is clearly positive everywhere, shrinks as $N$ grows and is largest at the lowest SNRs. For an offset at one side only, $L_{\mathrm{enc}}$ and $L_{\mathrm{dec}}$ differ clearly at a minority of points, and at most of these $L_{\mathrm{dec}}$ is larger.
 
-At $k/n = 1/12$ (Fig.~\ref{fig:gainminusloss}), one pilot makes $G - L$ clearly negative at SNRs of 0 to 10\,dB, with \GainMinusLossCEightNOneZero\,dB at an SNR of 0\,dB. Two pilots make it clearly negative at SNRs of 0 to 8\,dB and clearly positive at SNRs of 14 to 20\,dB. Four pilots give clear negative values at SNRs of 2 and 4\,dB and clear positive values at SNRs of 12 to 20\,dB. At $k/n = 1/12$, at least eight pilots make $G - L$ clearly positive at every SNR of 10 to 20\,dB. With these pilot counts, it is never clearly negative, and clearly positive at some low SNRs; for eight and sixteen pilots these are isolated.
+At $k/n = 1/12$ (Fig.~\ref{fig:gainminusloss}), $G - L$ is clearly negative only with one, two or four pilots, and only at SNRs of 0 to 10\,dB. The lowest value, \GainMinusLossCEightNOneZero\,dB, comes with one pilot at an SNR of 0\,dB. $G - L$ is clearly positive at SNRs of 14 to 20\,dB from two pilots up, and this range grows with $N$. With eight or more pilots, it is also clearly positive at some low SNRs; for eight and sixteen pilots, these points are isolated.
 
 \begin{figure}[t]
 \centering
@@ -156,21 +156,19 @@ At $k/n = 1/12$ (Fig.~\ref{fig:gainminusloss}), one pilot makes $G - L$ clearly 
 \label{fig:offsets}
 \end{figure}
 
-At $k/n = 1/6$, one pilot makes $G - L$ clearly negative at SNRs of 0 to 8\,dB, and two at SNRs of 0 to 4\,dB. From four pilots up, it is clear only once: negative, at an SNR of 0\,dB with four pilots.
+At $k/n = 1/6$, one pilot makes $G - L$ clearly negative at SNRs of 0 to 8\,dB, and two at SNRs of 0 to 4\,dB. From four pilots up, it is clear only once: an isolated negative value at an SNR of 0\,dB, with four pilots.
 
-Training with pilot estimates cuts the loss: \kind{robust} loses clearly less than \kind{adj} at almost every $N$ and SNR. With the true SNR, \kind{adj} minus \kind{robust} is never clear at $k/n = 1/6$. At $k/n = 1/12$ it is clearly positive only at SNRs of $-3$ to $-1$\,dB, outside the training range.
-
-$L_{\mathrm{enc}} - L_{\mathrm{dec}}$ is clear at a minority of points on AWGN, mostly where a decoder error costs more for \kind{adj}.
+Training with pilot estimates cuts the loss: \kind{robust} loses clearly less than \kind{adj} at almost every $N$ and SNR. With the true SNR, this training costs \kind{robust} nothing clear inside the training range. \kind{adj} minus \kind{robust} is clearly positive only at SNRs of $-3$ to $-1$\,dB at $k/n = 1/12$, outside it. $G - L$ of \kind{robust} was not computed.
 
 \subsection{A wrong SNR in the digital link}
 
-On AWGN with a wrong SNR at both sides, the digital link loses clearly more than \kind{adj} in every test (Fig.~\ref{fig:offsets}). An overestimate sets a rate that the channel cannot carry, so blocks fail; an underestimate sets too low a rate. At an SNR of 20\,dB and $k/n = 1/6$, with an offset of 1\,dB, $L_{\mathrm{dig}}$ is \LossDigitalOffsetCSixteenEpsPlusOneTwenty\,dB and $L$ of \kind{adj} is \LossOffsetBothAdjAwgnCSixteenEpsPlusOneTwenty\,dB. With the true SNR, \kind{adj} minus either JPEG2000 baseline is clearly positive at every SNR at $k/n = 1/12$ (Fig.~\ref{fig:v1}). At $k/n = 1/6$ it is clearly positive at low SNR and clearly negative at high SNR.
+On AWGN with a wrong SNR at both sides, the digital link loses clearly more than \kind{adj} in every test (Fig.~\ref{fig:offsets}). An overestimate sets a rate that the channel cannot carry, so blocks fail; an underestimate sets too low a rate. At an SNR of 20\,dB and $k/n = 1/6$, with an offset of 1\,dB, $L_{\mathrm{dig}}$ is \LossDigitalOffsetCSixteenEpsPlusOneTwenty\,dB and $L$ of \kind{adj} is \LossOffsetBothAdjAwgnCSixteenEpsPlusOneTwenty\,dB. With the true SNR, \kind{adj} minus either JPEG2000 baseline is clearly positive at every SNR at $k/n = 1/12$ (Fig.~\ref{fig:v1}). At $k/n = 1/6$ it is clearly positive at low SNR and negative at high SNR.
 
 \section{Conclusion}
 
-On AWGN inside the training range, the input is worth a fraction of a dB at $k/n = 1/12$ and nothing clear at $k/n = 1/6$. So in my models, \kind{const} covers these SNRs almost as well as \kind{adj} without being told the true SNR. A wrong SNR costs \kind{adj} little too, but clearly more than the input gains with one or two pilots at low SNR. At $k/n = 1/12$, the input is worth its risk at high SNR from two pilots up.
+Knowing the SNR helps \kind{adj} little: on AWGN inside the training range, a fraction of a dB at $k/n = 1/12$ and nothing clear at $k/n = 1/6$. So \kind{const} covers these SNRs almost as well as \kind{adj} without being told the SNR. With one or two pilots at low SNR, a wrong SNR outweighs this gain. At $k/n = 1/12$, the input pays off at high SNR from two pilots up. A digital JPEG2000 link is less forgiving: on AWGN, a wrong SNR costs it more than \kind{adj} in every test.
 
-My models train for 100 epochs, against \LitXuEpochs{} for ADJSCC~\cite[Sec.~IV]{xu2022wireless}, and longer training can change $G$ and $L$. The images are CIFAR-10, the channel is simulated, and the pilot estimator is defined for AWGN only. The pilots are not counted in $k/n$: at $k/n = 1/12$, eight pilots are \DesignPilotShareNEightCEight\,\% of $k$. Their cost in PSNR was not measured. $G - L$ of \kind{robust} was not computed.
+My models train for 100 epochs, against \LitXuEpochs{} for ADJSCC~\cite[Sec.~IV]{xu2022wireless}, and longer training can change $G$ and $L$. The images are CIFAR-10, the channel is simulated, and the pilot estimator is defined for AWGN only. The pilots are not counted in $k/n$: at $k/n = 1/12$, eight pilots are \DesignPilotShareNEightCEight\,\% of $k$. Their cost in PSNR was not measured. One open question is whether $G$ grows in a larger model trained for longer.
 
 \bibliographystyle{IEEEtran-nonote}
 \bibliography{../literature/refs}
