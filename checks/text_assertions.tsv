@@ -2,7 +2,7 @@
 # an SNR range, a count, a quantifier or an extreme macro. TAB-separated; see the docstring of the check.
 # A rewritten sentence needs its row updated.
 id	sentence substring	claim family	expected
-abs-rule-def	Clear means that three seeds agree in sign and their mean exceeds their range.	-	none (short form of the claim rule, defined in Methods D, no data fact)
+abs-rule-def	Clear means that three seeds agree in sign and the size of their mean exceeds their range.	-	none (short form of the claim rule, defined in Methods D, no data fact)
 abs-g	At $k$/$n$~=~1/12 with additive white Gaussian noise (AWGN), $G$ is clear but small: \GainAdjConstAwgnCEightFive{} to \GainAdjConstAwgnCEightZero\,dB at SNRs of 0 to 20\,dB.	GainAdjConstAwgnCEight	all pass+; min = GainAdjConstAwgnCEightFive over SNR {0..20}; max = GainAdjConstAwgnCEightZero over SNR {0..20}
 abs-g-pos	At $k$/$n$~=~1/12 with additive white Gaussian noise (AWGN), $G$ is clear but small: \GainAdjConstAwgnCEightFive{} to \GainAdjConstAwgnCEightZero\,dB at SNRs of 0 to 20\,dB.	GainAdjConstAwgnCEight	all pass+
 abs-gl-n1	With one or two pilots, $L$ clearly exceeds $G$ at low SNR; from two up, $G$ clearly exceeds $L$ at high SNR.	GainMinusLossCEightNOne	pass- at SNR {0..10}
@@ -12,7 +12,7 @@ abs-c16-g	At $k$/$n$~=~1/6, $G$ is never clear and $G$ minus $L$ never clearly p
 abs-c16-gl	At $k$/$n$~=~1/6, $G$ is never clear and $G$ minus $L$ never clearly positive.	GainMinusLossCSixteenN.*	count pass+ = 0
 abs-fact	$G$ and the mean $L$ of \kind{adj} are both at most \LossOffsetBothAdjAwgnCSixteenEpsMinusFourZero\,dB on AWGN at SNRs of 0 to 20\,dB.	(GainAdjConstAwgn|LossOffset(Both|Enc|Dec)AdjAwgn|LossPilotAdj)C.*	max = LossOffsetBothAdjAwgnCSixteenEpsMinusFourZero over SNR {0..20}
 abs-meaning	So \kind{adj} depends little on its SNR input.	-	none (plain meaning of abs-fact, the sentence before it)
-abs-dig	A wrong SNR also costs it less than a digital JPEG2000 link in every test.	LossDigitalMinusAdj(Pilot)?C.*	all pass+
+abs-dig	On AWGN, a wrong SNR at the encoder and decoder also costs it less than a digital JPEG2000 link in every test.	LossDigitalMinusAdj(Pilot)?C.*	all pass+; count pass+ = 330
 res-psnr-c8	With the true SNR, \kind{adj} minus either JPEG2000 baseline is clearly positive at every SNR at $k/n = 1/12$ (Fig.~\ref{fig:v1}).	GainAdjOverJpeg(Capacity|Finite)CEight	all pass+
 res-psnr-c16-cap	At $k/n = 1/6$ it is clearly positive at low SNR and clearly negative at high SNR.	GainAdjOverJpegCapacityCSixteen	pass+ at SNR {-5..6}; pass- at SNR {8..20}
 res-psnr-c16-fin	At $k/n = 1/6$ it is clearly positive at low SNR and clearly negative at high SNR.	GainAdjOverJpegFiniteCSixteen	pass+ at SNR {-5..8}; pass- at SNR {10..20}
@@ -51,7 +51,7 @@ abs-question	Does knowing the SNR help more than a wrong value hurts?	-	none (th
 res-b-open	A wrong SNR also costs \kind{adj} little, but with one or two pilots at low SNR it costs more than the input gains.	GainMinusLossC(Eight|Sixteen)N(One|Two)	all pass- over SNR {0..4}
 res-l-max	On AWGN, the mean $L$ of \kind{adj} is at most \LossOffsetBothAdjAwgnCSixteenEpsMinusFourZero\,dB over every tested offset and pilot count.	(LossOffset(Both|Enc|Dec)AdjAwgn|LossPilotAdj)C.*	max = LossOffsetBothAdjAwgnCSixteenEpsMinusFourZero
 res-robust-true-c16	With the true SNR, \kind{adj} minus \kind{robust} is never clear at $k/n = 1/6$.	CostRobustCSixteen	all fail
-res-dig-fragile	The digital link is clearly more fragile in every test: an overestimate sets a rate that the channel cannot carry, so blocks fail (Fig.~\ref{fig:offsets}).	LossDigitalMinusAdj(Pilot)?C.*	all pass+
+res-dig-fragile	On AWGN with a wrong SNR at both sides, the digital link loses clearly more than \kind{adj} in every test (Fig.~\ref{fig:offsets}).	LossDigitalMinusAdj(Pilot)?C.*	all pass+; count pass+ = 330
 res-dig-example	At an SNR of 20\,dB and $k/n = 1/6$, with an offset of 1\,dB, $L_{\mathrm{dig}}$ is \LossDigitalOffsetCSixteenEpsPlusOneTwenty\,dB and $L$ of \kind{adj} is \LossOffsetBothAdjAwgnCSixteenEpsPlusOneTwenty\,dB.	(LossDigitalOffset|LossOffsetBothAdjAwgn)CSixteenEpsPlusOne	snr of LossDigitalOffsetCSixteenEpsPlusOneTwenty = 20; snr of LossOffsetBothAdjAwgnCSixteenEpsPlusOneTwenty = 20
 con-const-c8	So in my models, \kind{const} covers these SNRs almost as well as \kind{adj} without being told the true SNR.	GainAdjConstAwgnCEight	all pass+ over SNR {0..20}
 con-const-c16	So in my models, \kind{const} covers these SNRs almost as well as \kind{adj} without being told the true SNR.	GainAdjConstAwgnCSixteen	all fail over SNR {0..20}

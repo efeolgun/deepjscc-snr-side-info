@@ -96,7 +96,7 @@
 500 | a batch holds 500 images | design note: batch size 500; jscc/evaluation.py line 66: bs=500
 11 | an 11 11 Gaussian window | design note: 11 × 11 Gaussian window; jscc/metrics.py line 11: size=11
 32 | AlexNet feature maps of a 32 32 image | CIFAR-10 images are 32 x 32 pixels, scripts/design_numbers.py line 29 (CIFAR10_SIDE); design note: 32 × 32 image tile
-0 | with seeds 0, 1 and 2 | jscc/experiments.py line 4: SEEDS = (0, 1, 2)
+0 | with training seeds 0, 1 and 2 | jscc/experiments.py line 4: SEEDS = (0, 1, 2)
 0 | the four fixed models with seeds 0 and 1 | jscc/experiments.py line 5: FIXED_SEEDS = (0, 1)
 40 | This gives 40 runs on AWGN and 24 on Rayleigh fading, 64 in all | design note: AWGN 2 × (4 × 3 + 4 × 2) = 40, Rayleigh 2 × 4 × 3 = 24. Total 64 runs; jscc/experiments.py lines 24 to 38 (all_runs)
 24 | the 24 Kodak photos | design note: Kodak (24 photos); jscc/data.py line 1
