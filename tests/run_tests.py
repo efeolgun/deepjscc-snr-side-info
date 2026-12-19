@@ -453,13 +453,13 @@ def result_check_finds_test_rows_and_strays():
         a.final = True
         fails, _ = cr.check(a)
         assert any(f.startswith("V2: 24 of 24 runs missing") for f in fails) and "V8.csv missing" in fails
-        a.runs_dir, a.final = str(runs / "absent"), False  # the hook's snapshot has no runs/: no crash
+        a.runs_dir, a.final = str(runs / "absent"), False  # a checkout without runs/: no crash
         assert any(w.startswith("no runs folder") for w in cr.check(a)[1])
 
 
 @test
 def result_check_scopes_to_the_staged_suites():
-    """The hook's call: --suites V7 V8 checks the baselines without asking for V1 rows of every finished run."""
+    """A call with --suites V7 V8 checks the baselines without asking for V1 rows of every finished run."""
     import json
     from types import SimpleNamespace
     from jscc.experiments import TRAIN
@@ -501,7 +501,7 @@ def result_check_scopes_to_the_staged_suites():
         assert any("not an ancestor of HEAD" in f for f in cr.check(a)[0])
 
 
-def _fake_d41(res, adj_draws):
+def _fake_rayleigh_draws(res, adj_draws):
     """Rayleigh c = 16 at 10 dB: V1 rows of adj and const with 5 draws (adj_draws per seed, const fixed), V2 rows
     of adj (2 draws) with the true SNR and offset +1 at both sides. G = adj - const, L = 0.5 dB."""
     const = [29.0, 29.0, 29.0, 29.0, 29.0]
@@ -518,7 +518,7 @@ def _fake_d41(res, adj_draws):
 
 @test
 def rayleigh_gain_minus_loss_on_matched_draws():
-    """D41: G of V1 over 5 draws against G over the 2 draws of V2; a claim that changes is marked, not printed."""
+    """G of V1 over 5 draws against G over the 2 draws of V2; a claim that changes is marked, not printed."""
     import contextlib
     import io
     import json
@@ -526,7 +526,7 @@ def rayleigh_gain_minus_loss_on_matched_draws():
     cid = "GainMinusLossOffsetBothRayCSixteenEpsPlusOneTen"
     steady = [[30.0] * 5, [30.1] * 5, [30.05] * 5]  # every draw alike: matching changes nothing
     with tempfile.TemporaryDirectory() as tmp:
-        _fake_d41(Path(tmp) / "a" / "results", steady)
+        _fake_rayleigh_draws(Path(tmp) / "a" / "results", steady)
         c = {x["id"]: x for x in claims.all_claims(Path(tmp) / "a" / "results")}
         m = c[cid]["matched_draws"]
         assert c[cid]["tex"] == "0.55" and m["draws"] == 2 and m["tex"] == "0.55" and m["changed"] is False, (c[cid], m)
@@ -534,23 +534,23 @@ def rayleigh_gain_minus_loss_on_matched_draws():
         # draws 0 and 1 of adj higher than draws 2 to 4: G over 5 draws and G over 2 draws differ
         moved = [[30.4, 30.4, 29.6, 29.6, 30.0], [30.5, 30.5, 29.7, 29.7, 30.1], [30.45, 30.45, 29.65, 29.65, 30.05]]
         res = Path(tmp) / "b" / "results"
-        _fake_d41(res, moved)
+        _fake_rayleigh_draws(res, moved)
         c = {x["id"]: x for x in claims.all_claims(res)}
         m = c[cid]["matched_draws"]
         assert m["changed"] is True and m["tex"] != c[cid]["tex"] and claims.status(c[cid]) == "draw_sensitive", m
-        assert claims.status(c["GainAdjConstRayCSixteenTen"]) == "ok"  # only the D41 claims are marked
+        assert claims.status(c["GainAdjConstRayCSixteenTen"]) == "ok"  # only the Rayleigh G - L claims are marked
         # a claim that fails the rule and changes keeps its fail mark (it is never stated as a result)
-        _fake_d41(Path(tmp) / "f" / "results", [moved[0], [29.2] * 5, moved[2]])
+        _fake_rayleigh_draws(Path(tmp) / "f" / "results", [moved[0], [29.2] * 5, moved[2]])
         f = {x["id"]: x for x in claims.all_claims(Path(tmp) / "f" / "results")}[cid]
         assert f["passes_rule"] is False and f["matched_draws"]["changed"] and claims.status(f) == "fails_rule", f
-        # it prints with both marks, D41 and the fail mark
+        # it prints with both marks, the fading-draws mark and the fail mark
         ftex = claims.numbers_tex([f])
         assert f"\\FailingClaimValue{{{cid}}}{{{f['tex']}\\ClaimDrawsMark}}" in ftex, ftex
         assert f"\\FailingClaimValue{{{cid}SeedOne}}{{{f['per_seed_tex']['1']}\\ClaimDrawsMark}}" in ftex
         assert claims.html_entries([f])[cid]["text"] == f"{f['tex']} {claims.DRAWS_MARK} {claims.FAIL_MARK}"
         # claims.py matched_draws: the mean and the rule stay, but a printed seed value changes
         seedwise = [[30.0, 30.0, 30.0, 30.0, 30.05], [30.1] * 5, [30.05, 30.05, 30.05, 30.05, 30.0]]
-        _fake_d41(Path(tmp) / "s" / "results", seedwise)
+        _fake_rayleigh_draws(Path(tmp) / "s" / "results", seedwise)
         x = {x["id"]: x for x in claims.all_claims(Path(tmp) / "s" / "results")}[cid]
         m = x["matched_draws"]
         assert (x["tex"], m["tex"], x["passes_rule"], m["passes_rule"]) == ("0.55", "0.55", True, True), (x, m)
@@ -570,7 +570,7 @@ def rayleigh_gain_minus_loss_on_matched_draws():
         # the report may print it only through \DrawSensitiveClaim{}
         root = _number_root(Path(tmp) / "ck")
         shutil.rmtree(root / "results")
-        _fake_d41(root / "results", moved)
+        _fake_rayleigh_draws(root / "results", moved)
         claims.ROOT = root
         claims.main([])
         allow = ROOT / "checks" / "literal_allowlist.txt"
@@ -680,7 +680,7 @@ def claims_from_a_fake_results_folder():
     assert not claims.passes_rule([1.0, 1.1])
 
 
-def _fake_k16(res):
+def _fake_comparison_results(res):
     """AWGN c = 16 at 10 dB. V1 rows of blind, const, adj (3 seeds) and the 4 fixed models (2 seeds); V3 rows of
     adj and robust with 4 pilots (pilots or energy at the decoder); V2 rows of adj with offsets +-1; V45 rows (seed 0)
     of adj, const, blind and robust at 20 dB."""
@@ -716,8 +716,8 @@ def _fake_k16(res):
 
 
 @test
-def d45_loss_digital_minus_adj():
-    """D45 (b): L_digital - L_adj per adj seed, by hand. The digital link has no seeds; the mark says so."""
+def loss_digital_minus_adj_per_seed():
+    """L_digital - L_adj per adj seed, by hand. The digital link has no seeds; the mark says so."""
     claims = _script("claims")
     with tempfile.TemporaryDirectory() as tmp:
         res = Path(tmp) / "results"
@@ -747,14 +747,14 @@ def d45_loss_digital_minus_adj():
 
 
 @test
-def k16_comparison_claims():
+def comparison_claims():
     """The new differences, each equal to the difference of the claims it compares, with
     the claim rule; adj - best fixed model (2 seeds) and Kodak (1 seed) are levels marked as not claimable."""
     import json
     claims, cn = _script("claims"), _module("checks/check_numbers.py", "check_numbers")
     with tempfile.TemporaryDirectory() as tmp:
         res = Path(tmp) / "results"
-        _fake_k16(res)
+        _fake_comparison_results(res)
         c = {x["id"]: x for x in claims.all_claims(res)}
 
         def per_seed(cid):
@@ -811,7 +811,7 @@ def k16_comparison_claims():
         # check_numbers: the framework macro of the mark cannot be redefined by hand
         root = _number_root(Path(tmp) / "ck")
         shutil.rmtree(root / "results")
-        _fake_k16(root / "results")
+        _fake_comparison_results(root / "results")
         _main_claims(root)
         stored = json.loads((root / "results" / "claims.json").read_text())["claims"]
         assert next(x for x in stored if x["id"] == "GainAdjBestFixedCSixteenTen")["best_fixed"] == 13
@@ -856,7 +856,7 @@ def passing_claims_never_print_zero():
 
 
 @test
-def k16_generated_levels():
+def generated_levels():
     """The shares of the CSV columns frac_energy_floor and frac_side_outside_train_range, the
     training statistics of runs/*/log.csv and the false-pass rate of the claim rule are generated macros."""
     import csv
@@ -955,7 +955,7 @@ ATTACKS = [  # (source line, a part of the expected failure); every line must fa
     (r"\UseName{claimdraws@GainAdjConstAwgnCSixteenEleven}", "claimdraws@"),
     (r"\ifcsname claimfail@GainAdjConstAwgnCSixteenEleven\endcsname\lastnamedcs\fi", "\\ifcsname"),
     (r"\expandafter\show\FailedClaim{GainAdjConstAwgnCSixteenEleven}", "\\expandafter"),
-    # B2 whole numbers, units, trusted contexts
+    # whole numbers, units, trusted contexts
     ("The network has 143444 weights.", "'143444'"), (r"The network has 143\,444 weights.", "'143'"),
     ("adj reaches a PSNR of 27 at high SNR.", "'27'"), ("ADJSCC trains for 1280 epochs.", "'1280'"),
     ("G is 2 dBs.", "'2 dB'"), (r"G is 12\textpercent{} higher.", "'12 %'"), ("about 164 thousand weights", "'164 thousand'"),
@@ -1842,12 +1842,12 @@ def number_check_guards_comparison_words_and_glued_numbers():
         _main_claims(root)
         assert cn.check(root, allow) == [], cn.check(root, allow)
         for i, (line, _) in enumerate(COMPARISON_ATTACKS):
-            (root / "report" / f"k15_{i:02d}.tex").write_text("\\input{numbers}\n" + line + "\n")
+            (root / "report" / f"comparison_{i:02d}.tex").write_text("\\input{numbers}\n" + line + "\n")
         fails = cn.check(root, allow)
         for i, (line, part) in enumerate(COMPARISON_ATTACKS):
-            mine = [f for f in fails if f.startswith(f"report/k15_{i:02d}.tex")]
+            mine = [f for f in fails if f.startswith(f"report/comparison_{i:02d}.tex")]
             assert any(part in f for f in mine), (line, mine)
-        assert not [f for f in fails if not f.startswith("report/k15_")], fails
+        assert not [f for f in fails if not f.startswith("report/comparison_")], fails
         # the quote check: fewer than three words, or no letters
         bad = Path(tmp) / "quotes.txt"
         bad.write_text('0 | 0 to 20, step 2 | grid, PLAN.md: "-"\n'
@@ -1935,7 +1935,7 @@ def number_check_counts_marked_claims_and_breaks_at_headings():
         root = _number_root(tmp)
         _main_claims(root)
         main = root / "report" / "main.tex"
-        # F2: the value of a failed claim pays for itself, once per use
+        # the value of a failed claim pays for itself, once per use
         main.write_text("\\input{numbers}\nThe gain is \\FailedClaim{GainAdjConstAwgnCSixteenEleven}, so no gain can "
                         "be claimed.\n")
         assert cn.check(root, allow) == [], cn.check(root, allow)
@@ -1943,7 +1943,7 @@ def number_check_counts_marked_claims_and_breaks_at_headings():
         pdf = "The gain is 0.13 (fails the claim rule), so no gain can be claimed."
         assert cn.check_pdf_text(pdf, root, allow) == [], cn.check_pdf_text(pdf, root, allow)
         assert any("'0.13'" in f for f in cn.check_pdf_text(pdf + " " + pdf, root, allow)), cn.check_pdf_text(pdf + " " + pdf, root, allow)
-        # F3, source: the heading title is its own sentence
+        # source: the heading title is its own sentence
         for good in ("\\subsection{Gain against loss}At an SNR of 10~dB, $G$ is \\GainAdjConstAwgnCSixteenTen~dB.",
                      "\\section*{The loss}At an SNR of 10~dB, $G$ is \\GainAdjConstAwgnCSixteenTen~dB.",
                      "\\subsection[Gain]{Gain against loss} At an SNR of 10~dB the model is trained."):
@@ -1953,7 +1953,7 @@ def number_check_counts_marked_claims_and_breaks_at_headings():
                     "\\subsection{Gain against loss At an SNR of 10~dB}"):
             main.write_text("\\input{numbers}\n" + bad + "\n")
             assert any("'10 dB'" in f for f in cn.check(root, allow)), bad
-        # F3, PDF: an IEEEtran heading line ends the sentence before and after it
+        # PDF: an IEEEtran heading line ends the sentence before and after it
         main.write_text("\\input{numbers}\n\\GainAdjConstAwgnCSixteenTen~dB\n")
         for good in ("C. Gain against loss\nAt an SNR of 10 dB the model is trained.",
                      "IV. RESULTS AND LOSSES\nAt an SNR of 10 dB the model is trained.",
@@ -1962,10 +1962,10 @@ def number_check_counts_marked_claims_and_breaks_at_headings():
         for bad in ("Gain against loss\nAt an SNR of 10 dB the model is trained.",
                     "C. Gain against loss\nAt an SNR of 10 dB the loss is lower."):
             assert any("'10'" in f for f in cn.check_pdf_text(bad, root, allow)), bad
-        # F2 for a claim that changes with the fading draws
+        # the same for a claim that changes with the fading draws
         shutil.rmtree(root / "results")
         moved = [[30.4, 30.4, 29.6, 29.6, 30.0], [30.5, 30.5, 29.7, 29.7, 30.1], [30.45, 30.45, 29.65, 29.65, 30.05]]
-        _fake_d41(root / "results", moved)
+        _fake_rayleigh_draws(root / "results", moved)
         _main_claims(root)
         cid = "GainMinusLossOffsetBothRayCSixteenEpsPlusOneTen"
         tex = next(c for c in json.loads((root / "results" / "claims.json").read_text())["claims"] if c["id"] == cid)["tex"]
@@ -2181,7 +2181,7 @@ def text_assertions_are_wired_and_the_real_rows_hold():
 
 @test
 def allowlist_line_without_a_source_fails():
-    """Every allowlist line needs a source, a file:line that exists (or a quote of the plan files, which this
+    """Every allowlist line needs a source, a file:line that exists (or a quote of design notes, which this
     repository does not ship); a line whose context matches nothing in the sources is reported STALE (a warning)."""
     cn = _module("checks/check_numbers.py", "check_numbers")
     with tempfile.TemporaryDirectory() as tmp:

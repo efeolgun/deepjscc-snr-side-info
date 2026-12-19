@@ -1,4 +1,4 @@
-"""Tests of checks/check_style.py: one failing and one passing example per rule, "robust" as a model name only (D49), the
+"""Tests of checks/check_style.py: one failing and one passing example per rule, "robust" as a model name only, the
 quote exemption, the allowlist, the overuse report and the word count with a math group. Registered in
 tests/run_tests.py (TESTS.extend(test_style.TESTS))."""
 import importlib.util
@@ -46,7 +46,7 @@ def test_style_s1_banned_words():
 
 @test
 def test_style_s1_robust_model_name():
-    # D49: allowed only as the model name in code font (\kind, the report's macro, or \texttt)
+    # allowed only as the model name in code font (\kind, the report's macro, or \texttt)
     for tex in ("The \\kind{robust} model gets four pilots.\n", "The \\texttt{robust} model gets four pilots.\n",
                 "\\begin{tabular}{l}\n\\kind{robust} \\\\\n\\end{tabular}\n"):
         assert fails(tex) == [], tex

@@ -1,4 +1,4 @@
-"""Figures from results/ into figures/ (PDF for the report, PNG for slides and poster).
+"""Figures from results/ into figures/ (PDF for the report, PNG for viewing).
 
   python scripts/figures.py [--only NAME ...]                                   # main: results/ -> figures/
   python scripts/figures.py --draft [--only NAME ...]                           # main, before the results are final
@@ -11,7 +11,7 @@ needs --out outside every main folder, and each figure carries a SMOKE mark. Eac
 figure file, its sha256, the sha256 of each input CSV, the git commit, the results folder and the check: main
 figures need checks/check_results.py --final to pass ("final"); --draft skips that and marks every figure DRAFT
 ("draft"); test runs are "test".
-checks/check_figures.py (run by the pre-commit hook) compares figures/ with the manifest.
+checks/check_figures.py (run by scripts/build_release.py) compares figures/ with the manifest.
 PDF and PNG files carry no creation date, so a redraw from the same CSV files and code is byte-identical.
 """
 import argparse
@@ -100,7 +100,7 @@ def save(fig, out, name, smoke):
 V1, EVEN = SUITE_SNRS["V1"], SUITE_SNRS["V3"]
 TRUE = dict(enc="true", dec="true")
 # L in Fig. gain_loss: every second pilot count (both ends of PILOTS), one hue light to dark with N. Seven steps of
-# one hue fail the ordinal step-gap check of the dataviz validator; four pass. All seven N are in gain_minus_loss.
+# one hue are too close to tell apart; four are not. All seven N are in gain_minus_loss.
 L_PILOTS = PILOTS[::2]
 N_COLOR = dict(zip(L_PILOTS, ("#84b9f3", "#338ced", "#1b64be", "#0e3d7e")))
 # Diverging: red for G < L, blue for G > L, neutral gray at zero (palette diverging pair).
@@ -193,7 +193,7 @@ def fig_gain_loss(d, out, smoke):
 
 def fig_gain_minus_loss(d, out, smoke):
     """G - L of adj with N pilots on the V3 grid only (the grid of L), at c = 8 (k/n = 1/12). Hatched: the mean
-    fails the claim rule. The c = 16 panel is not drawn: its passes are listed in the text (D46)."""
+    fails the claim rule. The c = 16 panel is not drawn: its passes are listed in the text."""
     fig, ax = plt.subplots(1, 1, figsize=(COL1, 1.7))
     c = 8
     adj, const = (d.grid("V1", EVEN, channel="awgn", c=c, kind=k, **TRUE) for k in ("adj", "const"))
@@ -228,7 +228,7 @@ def fig_gain_minus_loss(d, out, smoke):
 
 
 def fig_offsets(d, out, smoke):
-    """D45: loss of the digital link (V8) against loss of adj (V2 offsets, V3 pilots) at the same c and true SNR.
+    """Loss of the digital link (V8) against loss of adj (V2 offsets, V3 pilots) at the same c and true SNR.
     k/n = 1/6 only. The marker of a digital point gives the claim rule of L_digital - L_adj (per adj seed)."""
     c, snrs, styles = 16, (0.0, 10.0, 20.0), (":", "--", "-")
     fig, axes = plt.subplots(1, 2, figsize=(COL1, 1.8), sharey=True)

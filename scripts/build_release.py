@@ -20,8 +20,8 @@ This is the build for this repository. It needs no development history. Steps, e
  7. The PDF is copied to report/report.pdf.
 
 Not run here, because they need the development history or files that are not shipped: the commit checks inside
-check_results.py and check_figures.py, check_runs.py (it loads model.pt files), and the quotes of the design notes
-that the allowlist used to check against the private plan files.
+check_results.py and check_figures.py, check_runs.py (it loads model.pt files), and the check of allowlist quotes
+against design notes that are not shipped (each allowlist line cites a file and line of this repository instead).
 """
 import filecmp
 import shutil

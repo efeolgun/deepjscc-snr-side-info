@@ -8,7 +8,7 @@ exist, when a row was drawn from results other than the main results/ folder, wh
 differs from the file in results/ now (or the file is gone), or when the commit of a row is not in the history
 of HEAD. The check column must be final or draft, and a file that carries the draft marker (scripts/figures.py
 writes it into every draft figure) may not have a final row, whatever the manifest says. With --final (scripts/build_report.py for submission) a draft
-figure fails too. The pre-commit hook runs it on the staged snapshot. Exit code 1 on any failure.
+figure fails too. Exit code 1 on any failure.
 """
 import argparse
 import hashlib

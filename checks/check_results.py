@@ -2,7 +2,7 @@
 
   python checks/check_results.py [--results results] [--runs_dir runs] [--n_images 10000] [--final]
 
-  python checks/check_results.py --suites V7 V8          # the pre-commit hook: only the staged suites
+  python checks/check_results.py --suites V7 V8          # only the named suites
 
 A run missing from a suite, or a missing V7.csv or V8.csv, is a warning, and a failure with --final.
 --suites limits the per-row, grid, model and n_images checks to the named suites, and skips the check that every

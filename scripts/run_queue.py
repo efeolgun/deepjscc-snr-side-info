@@ -1,9 +1,11 @@
 """Train every run of jscc/experiments.py that is not finished, with a few workers in parallel.
 
-Run it from a detached git worktree pinned to one commit, so that edits in the main tree cannot
-change the code or the commit of later runs (see README.md):
+Every run records the git commit of the code, and the tracked files must stay unchanged while the queue runs.
+To keep editing during a long queue, run it from a separate git worktree pinned to one commit:
 
-  caffeinate -is python scripts/run_queue.py --runs_dir <main>/runs --logs_dir <main>/logs
+  python scripts/run_queue.py --runs_dir <main>/runs --logs_dir <main>/logs
+
+Runs whose done.json exists with the expected epoch count are skipped. Arguments after -- go to train.py.
 
 Logs: <logs_dir>/train/<run>.log for each run (appended), <logs_dir>/queue.log for starts and ends.
 """

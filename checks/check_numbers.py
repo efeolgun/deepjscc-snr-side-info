@@ -38,7 +38,7 @@ the word SMOKE in a main source; in poster and slides, a script that loads data 
 attr() in CSS, a remote script) or computes a number in code; a redefinition of the claim framework macros; a
 claim macro that is not in numbers.tex, is missing, or fails the claim rule and is used without
 \\FailedClaim{}; \\FailedClaim{} of a claim that does not fail the rule; a claim that changes with the fading
-draws (D41) used without \\DrawSensitiveClaim{}, or \\DrawSensitiveClaim{} of another claim; an HTML element
+draws used without \\DrawSensitiveClaim{}, or \\DrawSensitiveClaim{} of another claim; an HTML element
 with data-claim="<Id>" (or data-lit) whose text differs from generated/numbers.json. numbers.tex must equal what
 scripts/claims.py writes from claims.json, and claims.json what it computes from the result CSV files. A \\Design
 macro must be defined in report/design.tex, never by hand. Exit code 1 on any failure.
@@ -348,7 +348,7 @@ def unit_name(u):
 
 
 # A decimal glued to a letter or in a subscript (G1.37, G_{1.37}) is a number. A whole number glued to a letter is
-# part of a name (V7, D28, G3, c8, x1: one letter or two, at most two digits) or one of GLUED_NAMES (CIFAR-10); glued
+# part of a name (V7, c8, x1: one letter or two, at most two digits) or one of GLUED_NAMES (CIFAR-10); glued
 # by a hyphen to any other word (top-9) it is checked like any number. A length needs no space ("3pt", never "10 in").
 GLUED_NAMES = ("CIFAR-", "JPEG2000", "JPEG 2000", "JPEG-2000", "log", "ln")
 
@@ -368,7 +368,7 @@ def glued_name(before, num, after=""):
 
 def find_literals(t, forced=(), skip=()):
     """[(start, end, key)] in t.s: numbers with a unit, decimals, digit-group integers, and every other whole
-    number (B2). forced: raw spans whose numbers are always result numbers (siunitx). skip: raw spans of citation
+    number. forced: raw spans whose numbers are always result numbers (siunitx). skip: raw spans of citation
     years. Not counted: a number glued to a name by a hyphen (CIFAR-10) and a length (3pt, 2em)."""
     s, found = t.s, {}
     for m in WITH_UNIT.finditer(s):
@@ -942,7 +942,7 @@ def check(root, allowlist, results=None, claims_path=None, smoke=False, lit_path
                     fails.append(f"{rel}: \\{name} fails the claim rule: it may print only as "
                                  f"\\FailedClaim{{{name}}}, with its mark")
                 elif st[0] == "draw_sensitive":
-                    fails.append(f"{rel}: \\{name} changes with the fading draws (D41): it may print only as "
+                    fails.append(f"{rel}: \\{name} changes with the fading draws: it may print only as "
                                  f"\\DrawSensitiveClaim{{{name}}}, with its mark")
             for m in re.finditer(r"\\FailedClaim\s*\{\s*([A-Za-z]*)\s*\}", raw):
                 st = table.get(m.group(1))

@@ -20,7 +20,7 @@ adds the visible mark "(fails the claim rule)". checks/check_numbers.py enforces
 Values print with 2 decimals (3 for LPIPS). A claim that passes the rule but would print 0.00 (its mean or a seed
 value) prints all its macros with the fewest decimals from 3 up at which none is zero (field "digits").
 
-D41: the Rayleigh claims GainMinusLossOffset{Both,Enc,Dec} take G from V1 (5 fading draws) and L from V2 (2
+Fading draws: the Rayleigh claims GainMinusLossOffset{Both,Enc,Dec} take G from V1 (5 fading draws) and L from V2 (2
 draws). Each such claim also gets a field "matched_draws" in claims.json: the claim with G from the first 2 values
 of psnr_by_draw (the draws V2 used). If its printed mean, a printed seed value or its rule result differs,
 claims.py prints a FLAG line. A claim that passes the rule (or has none) is then marked draw_sensitive: \\<Id>
@@ -156,7 +156,7 @@ def training(spec, p, cid, tables, seeds=None):
     elif stat == "ratio_max":
         mse = logs[names[0]]["train_mse"]
         value = max(b / a for a, b in zip(mse, mse[1:]))
-    elif stat in ("final_ratio", "final_ratio_run"):  # review F2: the final training loss against the best
+    elif stat in ("final_ratio", "final_ratio_run"):  # the final training loss against the best
         ratios = {n: log["train_mse"][-1] / min(log["train_mse"]) for n, log in logs.items()}
         worst = max(ratios, key=ratios.get)
         if stat == "final_ratio_run":
@@ -233,7 +233,7 @@ REGISTRY = [
     dict(id=("GainMinusLoss", "c", "n", "snr"), what="V1 and V3: G - L of adj with N pilots (AWGN)",
          seeds=SEEDS, rule=True, params=[dict(ch=("awgn",), n=PILOTS, **AWGN_V3)],
          terms=GAIN + minus(loss("adj", "pilot:{n}", "pilot:{n}"))),
-    # match_draws (D41): on Rayleigh, G comes from V1 with 5 fading draws and L from V2 with 2. claim()
+    # match_draws: on Rayleigh, G comes from V1 with 5 fading draws and L from V2 with 2. claim()
     # also computes G from the first draws of psnr_by_draw that V2 used, and marks the claim if that changes it.
     # G - L for every other SNR source of the study design. G = adj - const (V1), L of adj from the same
     # seed. Not defined by the study design, so not here: G - L of robust or inst, and G - L with G = adj - blind.
@@ -285,7 +285,7 @@ REGISTRY = [
          seeds=None, rule=False, params=[dict(c=CS, n=PILOTS, snr=EVEN_SNRS)],
          terms=[(+1, "V8", dict(c="{c}", snr_db="{snr}", source="offset:+0")),
                 (-1, "V8", dict(c="{c}", snr_db="{snr}", source="pilot:{n}"))]),
-    # D45 (b): the digital link has no seeds, so each per-seed value is L_digital - L_adj of one adj seed and the
+    # The digital link has no seeds, so each per-seed value is L_digital - L_adj of one adj seed and the
     # seed range comes from adj only (seed_note: every macro prints the mark \\SeedNoteMark). AWGN: the V8 link is AWGN.
     dict(id=("LossDigitalMinusAdj", "c", "eps", "snr"), seed_note="seed range from adj only",
          what="V8 and V2: L of the JPEG2000 link (true SNR - offset eps) - L of adj (AWGN, offset eps at both sides), "
@@ -501,7 +501,7 @@ def visible_digits(values, digits):
 
 
 def matched_draws(out, used, draws, digits, rule):
-    """D41: the claim with each V1 term taken as the mean of the first n values of psnr_by_draw, where n is the
+    """The claim with each V1 term taken as the mean of the first n values of psnr_by_draw, where n is the
     draw count of the V2 rows of the same claim (fade and noise of draw d are the same in V1 and V2). changed:
     the printed mean, a printed seed value (per_seed_tex) or the claim rule result differs from the claim
     as computed from the psnr column. Both are printed with the digits of the claim."""
@@ -578,7 +578,7 @@ FRAMEWORK = ("ClaimMissing", "ClaimFailsRule", "ClaimFailMark", "FailedClaim", "
 
 
 def draws_change(c):
-    """D41: the claim differs (2-decimal value or rule result) when G uses the draws of L, or cannot be checked."""
+    """The claim differs (2-decimal value or rule result) when G uses the draws of L, or cannot be checked."""
     m = c.get("matched_draws")
     return bool(m and (m.get("error") or m.get("changed")))
 
@@ -597,9 +597,9 @@ def macros(c):
     st = status(c)
     mark = rf"\NoClaimMark{{{c['no_claim']}}}" if c.get("no_claim") and st != "missing" else ""
     if c.get("seed_note") and st != "missing":
-        mark += rf"\SeedNoteMark{{{c['seed_note']}}}"  # D45: the seed range of the value comes from adj only
+        mark += rf"\SeedNoteMark{{{c['seed_note']}}}"  # the seed range of the value comes from adj only
     if st == "fails_rule" and draws_change(c):
-        mark = r"\ClaimDrawsMark"  # Both marks, D41 here and the fail mark from \FailedClaim
+        mark = r"\ClaimDrawsMark"  # Both marks: the fading-draws mark here and the fail mark from \FailedClaim
     out = [(c["id"], st, c["tex"] and c["tex"] + mark)]
     if c["seeds"] and len(c["seeds"]) > 1:
         for seed in c["seeds"]:
@@ -828,10 +828,10 @@ def main(argv=None):
             print(f"FLAG {c['id']}: " + (m["error"] + f" ({how})" if m.get("error") else
                   f"{c['tex']} (seeds {seeds}, rule {c['passes_rule']}) from the psnr column, {m['tex']} (seeds "
                   f"{'/'.join(m['per_seed_tex'].values())}, rule {m['passes_rule']}) with G from the first "
-                  f"{m['draws']} draws (D41): {how}"))
+                  f"{m['draws']} draws: {how}"))
     print(f"{len(claims)} claims, {missing} missing, {passed} pass and {failed} fail the claim rule, "
           f"{levels} are levels without the rule; {finer} passing claims print with 3 or more decimals (at 2 they "
-          f"would print 0.00); D41: {len(checked)} Rayleigh G - L claims recomputed on the draws of "
+          f"would print 0.00); fading draws: {len(checked)} Rayleigh G - L claims recomputed on the draws of "
           f"L, {sum(draws_change(c) for c in checked)} change, "
           f"{sum(status(c) == 'draw_sensitive' for c in checked)} of them pass the rule and are marked, "
           f"{sum(status(c) == 'fails_rule' and draws_change(c) for c in checked)} fail it and carry both marks"

@@ -77,7 +77,7 @@ OUTSIDE_STEP_DB = 0.001  # step of the trapezoid rule over s, dB
 
 
 def outside_share(step=OUTSIDE_STEP_DB):
-    """D45 (c): the share of `inst` training side values outside [0, 20] dB, as a fraction. The side value
+    """The share of `inst` training side values outside [0, 20] dB, as a fraction. The side value
     is 10 log10(|h|^2) + s with |h|^2 ~ Exp(1) and s uniform on [0, 20] dB, so for a given s
     P(< 0) = 1 - exp(-10^(-s/10)) and P(> 20) = exp(-10^((20 - s)/10)). The mean over s is the integral of their sum
     over [0, 20] divided by 20, by the trapezoid rule on a grid of `step` dB."""

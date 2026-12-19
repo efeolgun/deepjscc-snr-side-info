@@ -34,8 +34,8 @@
 1,280 | 1,280 epochs | training length of the ADJSCC paper, literature/lit_claims.tsv row XuEpochs (CONFIRMED, Sec. IV, value 1280); design note: The ADJSCC paper trains for 1,280 epochs; literature/lit_claims.tsv line 11
 1.0 | gradient norm is clipped at 1\.0|gradient clip(?:ping)? (?:value |norm )?(?:of |at )?1\.0 | gradient clip of every run, design note: Gradient clip 1.0 for every run; jscc/experiments.py line 7: clip=1.0
 1.5 | \\sigma ?= ?1\.5|σ ?= ?1\.5 | SSIM window, design note: SSIM: 11 × 11 Gaussian window, σ = 1.5, per channel, valid filtering.; jscc/metrics.py line 11: _gauss(size=11, sigma=1.5)
-# --- report/report.tex design constants (builder R3): each phrase is the plain text that check_numbers reads. The source is a file and line, or a decision id.
-2026 | Fall 2026 | year in the title block (course term); dates of the course term: December 8, 2026 and December 13, 2026; README.md line 93
+# --- report/report.tex design constants: each phrase is the plain text that check_numbers reads. The source is a file and line.
+2026 | Fall 2026 | year in the title block (course term); dates of the course term: December 8, 2026 and December 13, 2026; README.md line 130
 64 | so that the 64 models of this study | number of training runs, design note: Total 64 runs; jscc/experiments.py lines 24 to 38 (all_runs)
 0 | \[0,1\] | interval of the pixel values and of the clipped output, jscc/data.py line 1 (CIFAR-10 as float32 tensors in [0, 1]) and line 12 (division by 255); design note: the output is clamped to [0, 1] and the MSE is floored at 10⁻¹⁰
 3 | so it has n = 3HW values | n = 3HW, three colour channels of H x W pixels (jscc/data.py line 12 and line 26: RGB images)
@@ -110,7 +110,6 @@
 -4 | -4 to 20, step 2 | V45 grid, jscc/experiments.py lines 16 to 17; design note: V45 −4 to 20 dB step 2
 32 | per 32 32 tile | power per 32 x 32 tile, design note: 32 × 32 image tile; scripts/evaluate.py line 26 (KODAK_TILE = 8 latent, 32 pixels) and line 111
 0 | seed 0\b | V45 uses seed 0, jscc/experiments.py line 50; design note: all AWGN models, seed 0
-64 | G3 outcome: 64 runs, 100 epochs | design note: 64 runs, 100 epochs; jscc/experiments.py line 7 (epochs=100) and lines 24 to 38 (all_runs)
 2 | \(0 to 20 dB, step 2\) | V3 grid, design note: V2, V3, V6 0 to 20 dB step 2; jscc/experiments.py line 16: grid(0, 20, 2)
 16 | Mine has 16 units at every layer | hidden size of every AF module, jscc/model.py line 70: hidden=16
 32 | 32 32 images | CIFAR-10 images are 32 x 32 pixels, scripts/design_numbers.py line 29 (CIFAR10_SIDE)

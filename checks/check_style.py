@@ -10,11 +10,11 @@ notes; keeps captions; drops tabular and TikZ bodies, the preamble and the bibli
 number macro (\\GainAdjConst...) as one word. A FAIL line gives file:line and the start of the sentence.
 Exit 1 on any FAIL. WARN lines do not change the exit code.
 
-Why these rules (the report is read by a professor, who sees the same filler words in every machine-written text):
+Why these rules (filler words and stock phrases make a technical text slower to read):
   S1  Banned words and phrases. They add tone, not content: a sentence that holds one says less than it seems to.
-      "robust" is allowed only as the model name in code font (D49): \\kind{robust} (the report's model-name
-      macro) or \\texttt{robust}. As an ordinary word, also in \\emph{}, captions, headings, tables and figures, it
-      fails. The model name still counts in the overuse report (S5).
+      "robust" is allowed only as the model name in code font, to match the code and results: \\kind{robust}
+      (the report's model-name macro) or \\texttt{robust}. As an ordinary word, also in \\emph{}, captions,
+      headings, tables and figures, it fails. The model name still counts in the overuse report (S5).
   S2a An em dash in prose. Use a comma, a colon, a full stop or brackets. ("--" for a range is fine.)
   S2b "if ..., then" in one sentence. The "then" repeats what "if" says; write "if ..., X".
   S2c A sentence that starts with "This" or "These" and a verb. The reader must guess what "this" is; name it.
@@ -27,7 +27,7 @@ Why these rules (the report is read by a professor, who sees the same filler wor
   S6  (WARN) Rare formal words that people seldom choose in technical writing (aforementioned, henceforth,
       plethora, facilitate, ...). A plain word says the same and a reader does not stop at it.
   S7  A stock connector at the start of a sentence ("As such", "That said", "Indeed", "Thus", "Moreover", ...).
-      It links nothing the content does not link already. FAIL, no threshold (user decision).
+      It links nothing the content does not link already. FAIL, no threshold.
   S8  (WARN) Two sentences in a row start with the same word. The rhythm shows a template; merge or reorder.
   S5  Overuse report. INFO lines list the 20 most frequent prose words that are not stopwords and not technical
       terms (per 1000 words); WARN for a non-technical word above 4 per 1000. A word that returns in every sentence
